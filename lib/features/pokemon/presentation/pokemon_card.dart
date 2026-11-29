@@ -23,60 +23,11 @@ class PokemonCard extends StatelessWidget {
       container: true,
       label: '${pokemon.formattedDex} ${pokemon.displayName}',
       child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                pokemon.formattedDex,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  letterSpacing: 0.6,
-                ),
-              ),
-              Expanded(
-                child: Center(
-                  child: PokemonArtwork(pokemonId: pokemon.id, size: 84),
-                ),
-              ),
-              Text(
-                pokemon.displayName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 4,
-                runSpacing: 4,
-                children: pokemon.types
-                    .map(
-                      (PokeType type) => TypeChip(type: type.name, dense: true),
-                    )
-                    .toList(growable: false),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget buildList(ThemeData theme) {
-    return Semantics(
-      container: true,
-      label: '${pokemon.formattedDex} ${pokemon.displayName}',
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            children: [
-              PokemonArtwork(pokemonId: pokemon.id, size: 84),
-              const SizedBox(width: 8),
-              Column(
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
@@ -84,6 +35,11 @@ class PokemonCard extends StatelessWidget {
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       letterSpacing: 0.6,
+                    ),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: PokemonArtwork(pokemonId: pokemon.id, size: 84),
                     ),
                   ),
                   Text(
@@ -106,6 +62,69 @@ class PokemonCard extends StatelessWidget {
                         .toList(growable: false),
                   ),
                 ],
+              ),
+            ),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                onPressed: () {},
+                icon: const Icon(Icons.favorite_border_outlined),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget buildList(ThemeData theme) {
+    return Semantics(
+      container: true,
+      label: '${pokemon.formattedDex} ${pokemon.displayName}',
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              PokemonArtwork(pokemonId: pokemon.id, size: 84),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      pokemon.formattedDex,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    Text(
+                      pokemon.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 4,
+                      runSpacing: 4,
+                      children: pokemon.types
+                          .map(
+                            (PokeType type) =>
+                                TypeChip(type: type.name, dense: true),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => {},
+                icon: const Icon(Icons.favorite_border_outlined),
               ),
             ],
           ),

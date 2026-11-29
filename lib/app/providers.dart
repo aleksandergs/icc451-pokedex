@@ -8,7 +8,6 @@ import '../core/sync/sync_state.dart';
 import '../features/pokemon/data/pokemon_local_datasource.dart';
 import '../features/pokemon/data/pokemon_remote_datasource.dart';
 import '../features/pokemon/data/pokemon_repository_impl.dart';
-import '../features/pokemon/domain/pokemon.dart';
 import '../features/pokemon/domain/pokemon_repository.dart';
 
 /// Dependencias de la app construidas en el arranque
@@ -41,10 +40,7 @@ class AppDependencies {
     );
 
     final ConnectivityMonitor monitor = ConnectivityMonitor();
-    final SyncService syncService = SyncService(
-      repository: pokemonRepository,
-      monitor: monitor,
-    );
+    final SyncService syncService = SyncService(monitor: monitor);
 
     return AppDependencies(
       database: database,
@@ -69,12 +65,6 @@ final Provider<PokemonRepository> pokemonRepositoryProvider =
 final Provider<SyncService> syncServiceProvider = Provider<SyncService>(
   (Ref ref) => ref.watch(appDependenciesProvider).syncService,
 );
-
-final StreamProvider<List<PokemonSummary>> catalogProvider =
-    StreamProvider<List<PokemonSummary>>(
-      isAutoDispose: true,
-      (Ref ref) => ref.watch(pokemonRepositoryProvider).watchCatalog(),
-    );
 
 /// Estado global de conexion que alimenta el indicador
 final StreamProvider<SyncState> syncStateProvider = StreamProvider<SyncState>(

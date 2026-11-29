@@ -154,4 +154,16 @@ class PokemonLocalDataSource {
         );
     _db.notifyChanged();
   }
+
+  /// Elimina el catalogo local completo (Pokemon, tipos, favoritos y estado de sync).
+  Future<void> clearCatalog() async {
+    await _db.transaction(() async {
+      await _db.delete(_db.pokemonType).go();
+      await _db.delete(_db.favorite).go();
+      await _db.delete(_db.pokemon).go();
+      await _db.delete(_db.typeTable).go();
+      await _db.delete(_db.syncState).go();
+    });
+    _db.notifyChanged();
+  }
 }

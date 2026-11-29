@@ -1,15 +1,12 @@
 import 'dart:async';
 
-import '../../features/pokemon/domain/pokemon_repository.dart';
-import '../errors/failure.dart';
 import 'connectivity_monitor.dart';
 import 'sync_state.dart';
 
-/// Coordina la sincronizacion remoto a local.
+/// Observa la conectividad y expone su estado a la UI
 class SyncService {
-  SyncService({required this.repository, required this.monitor});
+  SyncService({required this.monitor});
 
-  final PokemonRepository repository;
   final ConnectivityMonitor monitor;
 
   final StreamController<SyncState> _controller =
@@ -46,35 +43,7 @@ class SyncService {
           : ConnectionStatus.offline;
       if (next == _state.connection) return;
       _emit(_state.copyWith(connection: next));
-      if (online) unawaited(syncCatalog());
     });
-
-    if (online) await syncCatalog();
-  }
-
-  /// descarga el catalogo completo. Si ya hay una sincronizacion en curso la llamada se ignora.
-  Future<void> syncCatalog() async {
-    if (_state.syncing) return;
-
-    if (!_state.isOnline) {
-      _emit(_state.copyWith(error: const AppFailure(FailureType.noConnection)));
-      return;
-    }
-
-    _emit(_state.copyWith(syncing: true, clearError: true));
-    try {
-      await repository.syncCatalog();
-      _emit(_state.copyWith(syncing: false, clearError: true));
-    } on AppFailure catch (failure) {
-      _emit(_state.copyWith(syncing: false, error: failure));
-    } on Object catch (error) {
-      _emit(
-        _state.copyWith(
-          syncing: false,
-          error: AppFailure(FailureType.unknown, message: '$error'),
-        ),
-      );
-    }
   }
 
   Future<void> dispose() async {

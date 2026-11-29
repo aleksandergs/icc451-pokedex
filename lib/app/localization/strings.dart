@@ -26,5 +26,14 @@ abstract final class AppStrings {
   static const String gridView = "Vista de Grid";
   static const String listView = "Vista de Lista";
 
+  static const String clearCache = 'Borrar caché';
+  static const String clearCacheTitle = 'Borrar caché';
+  static const String clearCacheMessage =
+      'Se eliminará la lista de Pokémon guardada localmente y se volverá a descargar desde la red.';
+  static const String clearCacheConfirm = 'Borrar';
+  static const String cancel = 'Cancelar';
+  static const String cacheCleared = 'Caché eliminada';
+  static const String endOfCatalog = 'No hay más Pokémon';
+
   static const String imageUnavailable = 'Imagen no disponible';
 }
