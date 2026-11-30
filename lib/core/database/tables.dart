@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 @TableIndex(name: 'idx_pokemon_dex', columns: {#pokedexNumber})
 @TableIndex(name: 'idx_pokemon_species', columns: {#speciesId})
 @TableIndex(name: 'idx_pokemon_generation', columns: {#generationId})
+@TableIndex(name: 'idx_pokemon_total', columns: {#totalStats})
 class Pokemon extends Table {
   IntColumn get id => integer()();
   TextColumn get name => text()();
@@ -13,6 +14,32 @@ class Pokemon extends Table {
   IntColumn get generationId => integer().nullable()();
   TextColumn get generationName => text().nullable()();
   IntColumn get updatedAt => integer()();
+
+  /// Detalles extra
+  TextColumn get displayNameEs => text().nullable()();
+  TextColumn get displayNameEn => text().nullable()();
+  IntColumn get isDefault => integer().withDefault(const Constant(1))();
+  IntColumn get isLegendary => integer().withDefault(const Constant(0))();
+  IntColumn get isMythical => integer().withDefault(const Constant(0))();
+  IntColumn get height => integer().nullable()();
+  IntColumn get weight => integer().nullable()();
+  IntColumn get baseExperience => integer().nullable()();
+  IntColumn get totalStats => integer().withDefault(const Constant(0))();
+  TextColumn get typesJson => text().withDefault(const Constant('[]'))();
+  TextColumn get statsJson => text().nullable()();
+  TextColumn get abilitiesJson => text().nullable()();
+  TextColumn get movesJson => text().nullable()();
+  TextColumn get evolutionJson => text().nullable()();
+  TextColumn get variantsJson => text().nullable()();
+  TextColumn get eggGroupsJson => text().nullable()();
+  TextColumn get genusEs => text().nullable()();
+  TextColumn get genusEn => text().nullable()();
+  TextColumn get flavorTextEs => text().nullable()();
+  TextColumn get flavorTextEn => text().nullable()();
+  TextColumn get habitat => text().nullable()();
+  TextColumn get versionGroup => text().nullable()();
+  IntColumn get detailSynced => integer().withDefault(const Constant(0))();
+  TextColumn get contentHash => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{id};
@@ -62,4 +89,33 @@ class SyncState extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{resource};
+}
+
+@DataClassName('PokemonStatData')
+class PokemonStat extends Table {
+  IntColumn get pokemonId =>
+      integer().references(Pokemon, #id, onDelete: KeyAction.cascade)();
+
+  TextColumn get stat => text()();
+
+  IntColumn get baseStat => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{pokemonId, stat};
+}
+
+@DataClassName('TypeEfficacyData')
+class TypeEfficacy extends Table {
+  TextColumn get damageType => text()();
+
+  TextColumn get targetType => text()();
+
+  /// 0, 50, 100, 200 o 400 (porcentaje, como los publica PokeAPI).
+  IntColumn get factor => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{
+    damageType,
+    targetType,
+  };
 }

@@ -14,7 +14,15 @@ part 'database.g.dart';
 
 /// Database local usando drift
 @DriftDatabase(
-  tables: <Type>[Pokemon, TypeTable, PokemonType, Favorite, SyncState],
+  tables: <Type>[
+    Pokemon,
+    TypeTable,
+    PokemonType,
+    Favorite,
+    SyncState,
+    PokemonStat,
+    TypeEfficacy,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -49,12 +57,21 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   /// Sin el pragma sqlite no borra en cascada
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator m) async => m.createAll(),
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) {
+        /// Reset a la base de datos
+        for (final TableInfo table in allTables) {
+          await m.deleteTable(table.actualTableName);
+        }
+        await m.createAll();
+      }
+    },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },

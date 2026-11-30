@@ -32,7 +32,8 @@ class PokemonRepositoryImpl implements PokemonRepository {
     bool allowRemote = true,
     bool forceRemote = false,
   }) async {
-    final bool revalidate = allowRemote && (forceRemote || !_revalidatedOffsets.contains(offset));
+    final bool revalidate =
+        allowRemote && (forceRemote || !_revalidatedOffsets.contains(offset));
 
     if (revalidate) {
       try {
