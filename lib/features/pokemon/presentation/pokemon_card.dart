@@ -21,7 +21,7 @@ class PokemonCard extends StatelessWidget {
   Widget buildGrid(ThemeData theme) {
     return Semantics(
       container: true,
-      label: '${pokemon.formattedDex} ${pokemon.displayName}',
+      label: '${pokemon.formattedDex} ${pokemon.localizedName("es")}',
       child: Card(
         child: Stack(
           children: [
@@ -43,7 +43,7 @@ class PokemonCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    pokemon.displayName,
+                    pokemon.localizedName("es"),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -81,7 +81,7 @@ class PokemonCard extends StatelessWidget {
   Widget buildList(ThemeData theme) {
     return Semantics(
       container: true,
-      label: '${pokemon.formattedDex} ${pokemon.displayName}',
+      label: '${pokemon.formattedDex} ${pokemon.localizedName("es")}',
       child: Card(
         child: Padding(
           padding: const EdgeInsets.all(8),
@@ -101,7 +101,7 @@ class PokemonCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      pokemon.displayName,
+                      pokemon.localizedName("es"),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(

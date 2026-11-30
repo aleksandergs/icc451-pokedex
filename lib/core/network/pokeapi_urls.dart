@@ -9,5 +9,8 @@ class PokeApiUrls {
   static String artwork(int id) =>
       '$_spritesBase/other/official-artwork/$id.png';
 
+  static String artworkShiny(int id) =>
+      '$_spritesBase/other/official-artwork/shiny/$id.png';
+
   static String sprite(int id) => '$_spritesBase/$id.png';
 }
