@@ -26,27 +26,27 @@ class TypeColors {
     'unknown': Color(0xFF68A090),
   };
 
-  static const Map<String, String> _labels = <String, String>{
-    'normal': 'Normal',
-    'fire': 'Fuego',
-    'water': 'Agua',
-    'electric': 'Eléctrico',
-    'grass': 'Planta',
-    'ice': 'Hielo',
-    'fighting': 'Lucha',
-    'poison': 'Veneno',
-    'ground': 'Tierra',
-    'flying': 'Volador',
-    'psychic': 'Psíquico',
-    'bug': 'Bicho',
-    'rock': 'Roca',
-    'ghost': 'Fantasma',
-    'dragon': 'Dragón',
-    'dark': 'Siniestro',
-    'steel': 'Acero',
-    'fairy': 'Hada',
-    'stellar': 'Estelar',
-    'unknown': 'Desconocido',
+  static const Map<String, List<String>> _labels = <String, List<String>>{
+    'normal': <String>['Normal', 'Normal'],
+    'fire': <String>['Fuego', 'Fire'],
+    'water': <String>['Agua', 'Water'],
+    'electric': <String>['Eléctrico', 'Electric'],
+    'grass': <String>['Planta', 'Grass'],
+    'ice': <String>['Hielo', 'Ice'],
+    'fighting': <String>['Lucha', 'Fighting'],
+    'poison': <String>['Veneno', 'Poison'],
+    'ground': <String>['Tierra', 'Ground'],
+    'flying': <String>['Volador', 'Flying'],
+    'psychic': <String>['Psíquico', 'Psychic'],
+    'bug': <String>['Bicho', 'Bug'],
+    'rock': <String>['Roca', 'Rock'],
+    'ghost': <String>['Fantasma', 'Ghost'],
+    'dragon': <String>['Dragón', 'Dragon'],
+    'dark': <String>['Siniestro', 'Dark'],
+    'steel': <String>['Acero', 'Steel'],
+    'fairy': <String>['Hada', 'Fairy'],
+    'stellar': <String>['Estelar', 'Stellar'],
+    'unknown': <String>['Desconocido', 'Unknown'],
   };
 
   static Color of(String type) =>
@@ -59,7 +59,11 @@ class TypeColors {
         : Colors.white;
   }
 
-  static String label(String type) => _labels[type.toLowerCase()] ?? type;
+  static String label(String type, String languageCode) {
+    final List<String>? names = _labels[type.toLowerCase()];
+    if (names == null) return type;
+    return languageCode == 'es' ? names[0] : names[1];
+  }
 }
 
 /// Material 3

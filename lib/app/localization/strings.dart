@@ -18,7 +18,30 @@ abstract final class AppStrings {
   static const String errorOffline =
       'No hay conexión. Se muestran los datos guardados';
   static const String errorLocal = 'No se pudo leer la base de datos local';
+  static const String errorTimeout =
+      'El servicio tardó demasiado en responder. Se muestran los datos guardados';
   static const String retry = 'Reintentar';
+
+  /// Sin datos por filtros (no por error)
+  static const String noResultsTitle = 'Sin resultados';
+  static const String noResultsMessage =
+      'Ningún Pokémon de los descargados cumple los filtros actuales';
+  static const String filters = "Filtros";
+  static const String clearFilters = 'Limpiar filtros';
+  static const String searchMore = 'Buscar más';
+  static const String filtersAndSort = 'Filtros y orden';
+  static const String applyFilters = 'Aplicar';
+  static const String sortBy = 'Ordenar por';
+  static const String sortDexAsc = 'Número de Pokedex ascendente';
+  static const String sortDexDesc = 'Número de Pokedex descendente';
+  static const String sortNameAsc = 'Nombre A-Z';
+  static const String sortNameDesc = 'Nombre Z-A';
+  static const String sortTotalStats = 'Estadísticas totales';
+  static const String searchHint = 'Buscar Pokémon';
+
+  static const String types = 'Tipos';
+  static const String generations = 'Generaciones';
+  static const String generation = 'Generación';
 
   static const String darkMode = 'Modo Oscuro';
   static const String lightMode = 'Modo Claro';
@@ -34,6 +57,7 @@ abstract final class AppStrings {
   static const String cancel = 'Cancelar';
   static const String cacheCleared = 'Caché eliminada';
   static const String endOfCatalog = 'No hay más Pokémon';
+  static const String loadMore = 'Cargar más';
 
   static const String imageUnavailable = 'Imagen no disponible';
 }

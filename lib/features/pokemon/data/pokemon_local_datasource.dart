@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:icc451_pokedex/features/pokemon/domain/catalog_filter.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/database/tables.dart';
@@ -16,31 +17,162 @@ class PokemonLocalDataSource {
 
   // ------------------------------- Lecturas -------------------------------
 
-  /// Lista el catalogo ordenado por número de Pokedex
-  Future<List<PokemonSummary>> queryCatalog({
-    int offset = 0,
-    int? limit,
+  /// Cláusula `WHERE` (y variables) que aplican los filtros del catálogo.
+  /// Se comparte entre la consulta de la página y el conteo de resultados.
+  ({String where, List<Variable<Object>> vars}) _filterClause(
+    CatalogFilter filter,
+  ) {
+    final List<Variable<Object>> vars = <Variable<Object>>[];
+    final StringBuffer where = StringBuffer('1 = 1');
+
+    final String search = filter.search.trim().toLowerCase();
+    if (search.isNotEmpty) {
+      where.write(
+        ' AND (lower(p.name) LIKE ? OR lower(p.display_name_es) LIKE ? '
+        'OR lower(p.display_name_en) LIKE ? '
+        'OR p.pokedex_number = ?)',
+      );
+      final String like = '%$search%';
+      vars.addAll(<Variable<Object>>[
+        Variable<String>(like),
+        Variable<String>(like),
+        Variable<String>(like),
+        Variable<int>(int.tryParse(search) ?? -1),
+      ]);
+    }
+
+    if (filter.types.isNotEmpty) {
+      final String placeholders = List<String>.filled(
+        filter.types.length,
+        '?',
+      ).join(', ');
+      where.write(
+        ' AND EXISTS (SELECT 1 FROM pokemon_type pt '
+        'JOIN type t ON t.id = pt.type_id '
+        'WHERE pt.pokemon_id = p.id AND t.name IN ($placeholders))',
+      );
+      vars.addAll(filter.types.map((String t) => Variable<String>(t)));
+    }
+
+    if (filter.generations.isNotEmpty) {
+      final String placeholders = List<String>.filled(
+        filter.generations.length,
+        '?',
+      ).join(', ');
+      where.write(' AND p.generation_id IN ($placeholders)');
+      vars.addAll(filter.generations.map((int g) => Variable<int>(g)));
+    }
+
+    return (where: where.toString(), vars: vars);
+  }
+
+  static String displayNameExpr(String languageCode) {
+    const String es = 'NULLIF(p.display_name_es, \'\')';
+    const String en = 'NULLIF(p.display_name_en, \'\')';
+    final bool useEnglish = languageCode == 'en';
+    final String preferred = useEnglish ? en : es;
+    final String fallback = useEnglish ? es : en;
+    return 'lower(COALESCE($preferred, $fallback, p.name))';
+  }
+
+  /// Lista una página del catalogo aplicando filtros y orden.
+  Future<List<PokemonSummary>> queryCatalog(
+    CatalogFilter filter, {
+    required int offset,
+    required int limit,
+    String languageCode = 'es',
   }) async {
+    final ({String where, List<Variable<Object>> vars}) clause = _filterClause(
+      filter,
+    );
+    final List<Variable<Object>> vars = clause.vars;
+    final String displayName = displayNameExpr(languageCode);
+
+    final String orderBy = switch (filter.sort) {
+      PokemonSort.dexAsc => 'p.pokedex_number ASC',
+      PokemonSort.dexDesc => 'p.pokedex_number DESC',
+      PokemonSort.nameAsc => '$displayName ASC, p.pokedex_number ASC',
+      PokemonSort.nameDesc => '$displayName DESC, p.pokedex_number ASC',
+      PokemonSort.totalStatsDesc => 'p.total_stats DESC, p.pokedex_number ASC',
+    };
+
+    vars.addAll(<Variable<Object>>[
+      Variable<int>(limit),
+      Variable<int>(offset),
+    ]);
+
     final List<QueryRow> rows = await _db
         .customSelect(
           'SELECT p.*, (f.pokemon_id IS NOT NULL) AS is_favorite '
           'FROM pokemon p '
           'LEFT JOIN favorite f ON f.pokemon_id = p.id '
-          'ORDER BY p.pokedex_number ASC '
+          'WHERE ${clause.where} '
+          'ORDER BY $orderBy '
           'LIMIT ? OFFSET ?',
-          variables: <Variable<Object>>[
-            Variable<int>(limit ?? -1),
-            Variable<int>(offset),
-          ],
+          variables: vars,
           readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
             _db.pokemon,
             _db.favorite,
+            _db.pokemonType,
+            _db.typeTable,
           },
         )
         .get();
-    if (rows.isEmpty) return <PokemonSummary>[];
-
     return rows.map(summaryFromRow).toList(growable: false);
+  }
+
+  /// Cantidad de Pokémon guardados que cumplen el filtro.
+  Future<int> countCatalog(CatalogFilter filter) async {
+    final ({String where, List<Variable<Object>> vars}) clause = _filterClause(
+      filter,
+    );
+    final QueryRow row = await _db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM pokemon p WHERE ${clause.where}',
+          variables: clause.vars,
+          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
+            _db.pokemon,
+            _db.pokemonType,
+            _db.typeTable,
+          },
+        )
+        .getSingle();
+    return row.read<int>('c');
+  }
+
+  Future<List<PokeType>> availableTypes() async {
+    final List<QueryRow> rows = await _db
+        .customSelect(
+          'SELECT DISTINCT t.id, t.name FROM type t '
+          'JOIN pokemon_type pt ON pt.type_id = t.id '
+          'ORDER BY t.id ASC',
+          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
+            _db.typeTable,
+            _db.pokemonType,
+          },
+        )
+        .get();
+    return rows
+        .map(
+          (QueryRow row) =>
+              PokeType(id: row.read<int>('id'), name: row.read<String>('name')),
+        )
+        .toList(growable: false);
+  }
+
+  Future<List<int>> availableGenerations() async {
+    final List<QueryRow> rows = await _db
+        .customSelect(
+          'SELECT DISTINCT generation_id FROM pokemon '
+          'WHERE generation_id IS NOT NULL ORDER BY generation_id ASC',
+          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
+            _db.pokemon,
+          },
+        )
+        .get();
+    return rows
+        .map((QueryRow row) => row.read<int>('generation_id'))
+        .toList(growable: false);
   }
 
   Future<PokemonSummary?> summaryOf(int id) async {
@@ -58,6 +190,19 @@ class PokemonLocalDataSource {
         )
         .getSingleOrNull();
     return row == null ? null : summaryFromRow(row);
+  }
+
+  Future<SyncStateData?> syncState(String resource) async {
+    return (_db.select(
+      _db.syncState,
+    )..where((SyncState t) => t.resource.equals(resource))).getSingleOrNull();
+  }
+
+  Future<DateTime?> lastSuccess(String resource) async {
+    final SyncStateData? row = await syncState(resource);
+    final int? millis = row?.lastSyncedAt;
+    if (millis == null || millis == 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
   Future<PokemonDetail?> detailOf(int id) async {
@@ -216,12 +361,20 @@ class PokemonLocalDataSource {
   }
 
   /// La tabla de eficacia es un conjunto cerrado: se reemplaza entera
-  Future<void> saveTypeEfficacy(List<TypeEfficacyData> rows) async {
+  Future<void> saveTypeEfficacy(List<Map<String, Object?>> rows) async {
     await _db.writeTransaction(() async {
       await _db.delete(_db.typeEfficacy).go();
       await _db.batch((Batch batch) {
-        for (final TypeEfficacyData row in rows) {
-          batch.insert(_db.typeEfficacy, row);
+        for (final Map<String, Object?> row in rows) {
+          batch.insert(
+            _db.typeEfficacy,
+            TypeEfficacyData(
+              damageType: '${row['damage_type']}',
+              targetType: '${row['target_type']}',
+              factor: (row['factor'] as num?)?.toInt() ?? 4,
+            ),
+            mode: InsertMode.insertOrReplace,
+          );
         }
       });
     });
@@ -480,3 +633,5 @@ class PokemonLocalDataSource {
     _db.notifyChanged();
   }
 }
+
+String contentHashOf(PokemonDto dto) => PokemonLocalDataSource.hashOfDto(dto);

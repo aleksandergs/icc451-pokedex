@@ -4,6 +4,8 @@ enum FailureType {
   serverError,
   responseError,
   rateLimited,
+  local,
+  graphql,
   unknown,
 }
 
@@ -13,8 +15,12 @@ class AppFailure implements Exception {
   final FailureType type;
   final String? message;
 
+  bool get isRetryable => type != FailureType.graphql;
+
   bool get isConnectionIssue =>
-      type == FailureType.noConnection || type == FailureType.timeout;
+      type == FailureType.noConnection ||
+      type == FailureType.timeout ||
+      type == FailureType.serverError;
 
   @override
   String toString() => message ?? type.name;

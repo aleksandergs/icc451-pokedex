@@ -11,7 +11,8 @@ class TypeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String label = TypeColors.label(type);
+    final String language = Localizations.localeOf(context).languageCode;
+    final String label = TypeColors.label(type, language);
 
     return Semantics(
       label: label,
@@ -45,6 +46,7 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.actionIcon = Icons.refresh,
     super.key,
   });
 
@@ -53,6 +55,7 @@ class EmptyState extends StatelessWidget {
   final String message;
   final String? actionLabel;
   final VoidCallback? onAction;
+  final IconData actionIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +85,7 @@ class EmptyState extends StatelessWidget {
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: onAction,
-                icon: const Icon(Icons.refresh),
+                icon: Icon(actionIcon),
                 label: Text(actionLabel!),
               ),
             ],
@@ -100,6 +103,7 @@ class ErrorState extends StatelessWidget {
     required this.message,
     required this.retryLabel,
     required this.onRetry,
+    this.icon = Icons.cloud_off_outlined,
     super.key,
   });
 
@@ -107,6 +111,7 @@ class ErrorState extends StatelessWidget {
   final String message;
   final String retryLabel;
   final VoidCallback onRetry;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -117,11 +122,7 @@ class ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 56,
-              color: theme.colorScheme.error,
-            ),
+            Icon(icon, size: 56, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
               title,

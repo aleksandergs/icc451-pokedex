@@ -84,6 +84,10 @@ class SyncState extends Table {
   TextColumn get resource => text()();
   IntColumn get lastSyncedAt => integer().nullable()();
   TextColumn get status => text().nullable()();
+
+  /// Estado del recurso `pokedex`: número de filas del catálogo remoto ya
+  /// ingeridas (cursor del remoto). Permite reanudar la descarga tras reiniciar
+  /// sin volver a bajar las páginas ya guardadas.
   TextColumn get nextPage => text().nullable()();
   TextColumn get message => text().nullable()();
 

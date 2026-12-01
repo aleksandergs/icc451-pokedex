@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:icc451_pokedex/core/network/pokeapi_queries.dart';
 
 import '../errors/failure.dart';
 
@@ -14,17 +15,30 @@ class GraphQlClient {
     required this.endpoint,
     http.Client? httpClient,
     this.timeout = const Duration(seconds: defaultTimeout),
-  }) : _http = httpClient ?? http.Client();
+    bool Function()? simulateOutage,
+  }) : _http = httpClient ?? http.Client(),
+       _simulateOutage = simulateOutage ?? (() => false);
 
   final Uri endpoint;
   final Duration timeout;
   final http.Client _http;
+  final bool Function() _simulateOutage;
+  int _requestCounter = 0;
+  int get requestCount => _requestCounter;
 
   /// ejecuta una consulta y devuelve el objeto `data` de la respuesta.
   Future<Map<String, dynamic>> query(
     String document, {
     Map<String, dynamic>? variables,
   }) async {
+    if (_simulateOutage()) {
+      throw const AppFailure(
+        FailureType.serverError,
+        message: 'Fallo simulado desde Ajustes (PA-08)',
+      );
+    }
+
+    _requestCounter++;
     final String body = jsonEncode(<String, dynamic>{
       'query': document,
       if (variables != null && variables.isNotEmpty) 'variables': variables,
@@ -80,6 +94,15 @@ class GraphQlClient {
       throw const AppFailure(FailureType.responseError);
     }
     return data;
+  }
+
+  Future<bool> ping() async {
+    try {
+      await query(kHealthQuery, variables: const {});
+      return true;
+    } on AppFailure {
+      return false;
+    }
   }
 
   void dispose() => _http.close();

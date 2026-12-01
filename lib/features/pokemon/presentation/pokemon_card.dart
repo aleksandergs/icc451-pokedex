@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/pokemon_artwork.dart';
+import '../../settings/domain/view_mode.dart';
 import '../domain/pokemon.dart';
-import '../../settings/presentation/catalog_view_provider.dart';
 
 /// Tarjeta del pokemon con su numero, imagen, nombre y tipos.
 class PokemonCard extends StatelessWidget {
