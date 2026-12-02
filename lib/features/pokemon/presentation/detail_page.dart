@@ -223,7 +223,9 @@ class _DetailPageState extends ConsumerState<DetailPage> {
               slivers: <Widget>[
                 SliverAppBar(
                   pinned: true,
-                  expandedHeight: 300,
+                  /// Se escala con el texto del sistema: al 200% el
+                  /// número y los tipos de la cabecera necesitan más alto
+                  expandedHeight: 300 * _headerScale(context),
                   backgroundColor: accent,
                   foregroundColor: onAccent,
 
@@ -349,16 +351,18 @@ class _DetailPageState extends ConsumerState<DetailPage> {
             onSelect: _openRelated,
           ),
         ),
-      if (synced && detail.evolution.isNotEmpty)
+      if (synced)
         SectionCard(
           title: AppStrings.detailEvolution,
           icon: Icons.account_tree_outlined,
-          child: EvolutionTree(
-            nodes: detail.evolution,
-            currentPokemonId: widget.pokemonId,
-            language: language,
-            onSelect: _openRelated,
-          ),
+          child: detail.evolution.isEmpty
+              ? _EmptyNote(message: AppStrings.detailNoEvolution)
+              : EvolutionTree(
+                  nodes: detail.evolution,
+                  currentPokemonId: widget.pokemonId,
+                  language: language,
+                  onSelect: _openRelated,
+                ),
         ),
       if (synced)
         SectionCard(
@@ -367,7 +371,10 @@ class _DetailPageState extends ConsumerState<DetailPage> {
               : '${AppStrings.detailMoves} · ${AppStrings.detailGames} '
                     '${detail.versionGroup}',
           icon: Icons.sports_martial_arts,
-          child: MovesSection(moves: detail.moves),
+          child: MovesSection(
+            moves: detail.moves,
+            versionGroup: detail.versionGroup,
+          ),
         ),
     ];
   }
@@ -555,3 +562,25 @@ class _VariantPicker extends StatelessWidget {
     );
   }
 }
+
+/// Texto de estado vacío dentro de una sección del detalle
+class _EmptyNote extends StatelessWidget {
+  const _EmptyNote({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+
+    return Text(
+      message,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+double _headerScale(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);

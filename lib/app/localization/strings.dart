@@ -163,7 +163,11 @@ final class AppStrings {
   static String get detailMatchups => _t('detailMatchups');
   static String get detailMetadata => _t('detailMetadata');
   static String get detailEvolution => _t('detailEvolution');
+  static String get detailNoEvolution => _t('detailNoEvolution');
   static String get detailMoves => _t('detailMoves');
+  static String get detailMovesOrderLevel => _t('detailMovesOrderLevel');
+  static String get detailMovesOrderName => _t('detailMovesOrderName');
+  static String get detailMovesSortBy => _t('detailMovesSortBy');
   static String get detailForms => _t('detailForms');
   static String get detailFormDefault => _t('detailFormDefault');
   static String get detailDescription => _t('detailDescription');
@@ -302,6 +306,13 @@ final class AppStrings {
   static String get settingsData => _t('settingsData');
   static String get settingsDataMessage => _t('settingsDataMessage');
   static String get settingsRecords => _t('settingsRecords');
+  static String get settingsImages => _t('settingsImages');
+
+  static String settingsImagesValue(int files, String used, String limit) =>
+      isEnglish
+      ? '$files files · $used of $limit'
+      : '$files archivos · $used de $limit';
+
   static String get settingsLastSync => _t('settingsLastSync');
   static String get settingsNeverSynced => _t('settingsNeverSynced');
   static String get settingsSyncNow => _t('settingsSyncNow');
@@ -462,7 +473,11 @@ final class AppStrings {
         'detailMatchups': ('Eficacia de tipos', 'Type effectiveness'),
         'detailMetadata': ('Datos', 'Data'),
         'detailEvolution': ('Línea evolutiva', 'Evolution line'),
+        'detailNoEvolution': ('Sin evolución', 'No evolution'),
         'detailMoves': ('Movimientos', 'Moves'),
+        'detailMovesOrderLevel': ('Por nivel', 'By level'),
+        'detailMovesOrderName': ('Por nombre', 'By name'),
+        'detailMovesSortBy': ('Ordenar por', 'Sort by'),
         'detailForms': ('Formas', 'Forms'),
         'detailFormDefault': ('Forma base', 'Default form'),
         'detailDescription': ('Descripción', 'Description'),
@@ -557,6 +572,7 @@ final class AppStrings {
           'The app always reads from this local database: the service only keeps it up to date.',
         ),
         'settingsRecords': ('Registros guardados', 'Saved records'),
+        'settingsImages': ('Imágenes en caché', 'Image cache'),
         'settingsLastSync': ('Última sincronización', 'Last sync'),
         'settingsNeverSynced': ('sin sincronizar', 'never synced'),
         'settingsSyncNow': ('Sincronizar ahora', 'Sync now'),

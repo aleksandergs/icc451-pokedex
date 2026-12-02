@@ -96,16 +96,22 @@ class GraphQlClient {
     }
 
     final dynamic errors = decoded['errors'];
+    final dynamic data = decoded['data'];
+
     if (errors is List && errors.isNotEmpty) {
-      final String message = errors
+      final String detail = errors
           .map(
             (dynamic error) => error is Map ? '${error['message']}' : '$error',
           )
           .join(' | ');
-      throw AppFailure(FailureType.serverError, message: message);
+      final bool partial = data is Map && data.isNotEmpty;
+
+      throw AppFailure(
+        FailureType.graphql,
+        message: partial ? 'Respuesta parcial: $detail' : detail,
+      );
     }
 
-    final dynamic data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const AppFailure(FailureType.responseError);
     }

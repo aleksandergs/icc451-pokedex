@@ -382,7 +382,10 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           crossAxisCount: 2,
-          childAspectRatio: 2.6,
+
+          /// La altura de cada opción crece con el texto del sistema,
+          /// con una relación fija al 200% el nombre se recortaba
+          mainAxisExtent: 56 * _textScale(context),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
           children: <Widget>[
@@ -667,8 +670,11 @@ class _OptionButton extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                maxLines: 1,
+
+                /// Dos líneas para que al 200% no se pierda el nombre, el botón gana altura con el texto del sistema
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
@@ -870,3 +876,7 @@ class _AchievementsSection extends StatelessWidget {
     );
   }
 }
+
+/// Factor de escala del texto del sistema, acotado a [1, 2]
+double _textScale(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);

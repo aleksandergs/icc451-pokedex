@@ -8,13 +8,18 @@ import '../domain/pokemon.dart';
 /// La lista interna está virtualizada: solo se construyen las filas visibles
 /// aunque el *version group* tenga más de 200 movimientos
 class MovesSection extends StatefulWidget {
-  const MovesSection({required this.moves, super.key});
+  const MovesSection({required this.moves, this.versionGroup, super.key});
 
   final List<PokemonMove> moves;
+
+  /// Grupo de versiones del que provienen los movimientos
+  final String? versionGroup;
 
   @override
   State<MovesSection> createState() => _MovesSectionState();
 }
+
+enum _MoveSort { level, name }
 
 class _MovesSectionState extends State<MovesSection> {
   /// Orden de presentación de los métodos
@@ -27,6 +32,9 @@ class _MovesSectionState extends State<MovesSection> {
   ];
 
   String? _method;
+
+  /// Por defecto se ordena por nivel, que es el orden natural de aprendizaje
+  _MoveSort _sort = _MoveSort.level;
 
   List<String> get _available => _methods
       .where(
@@ -60,8 +68,15 @@ class _MovesSectionState extends State<MovesSection> {
             .where((PokemonMove move) => move.method == selected)
             .toList(growable: false)
           ..sort((PokemonMove a, PokemonMove b) {
-            final int byLevel = a.level.compareTo(b.level);
-            return byLevel != 0 ? byLevel : a.name.compareTo(b.name);
+            /// Orden por nivel: nivel ascendente y, a igual nivel, nombre.
+            /// Orden por nombre: alfabético y, a igual nombre, nivel.
+            final int primary = _sort == _MoveSort.level
+                ? a.level.compareTo(b.level)
+                : a.displayName.compareTo(b.displayName);
+            if (primary != 0) return primary;
+            return _sort == _MoveSort.level
+                ? a.displayName.compareTo(b.displayName)
+                : a.level.compareTo(b.level);
           });
 
     return Column(
@@ -82,12 +97,37 @@ class _MovesSectionState extends State<MovesSection> {
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+
+        /// Orden por nivel o por nombre, elegible por el usuario
+        Row(
+          children: <Widget>[
+            if (widget.versionGroup != null)
+              Expanded(
+                child: Text(
+                  '${AppStrings.detailGames} ${widget.versionGroup}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              const Spacer(),
+            _SortToggle(
+              sort: _sort,
+              onChanged: (_MoveSort next) => setState(() => _sort = next),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
 
         /// Altura fija: en un `CustomScrollView` una lista anidada sin altura
-        /// no puede virtualizar
+        /// no puede virtualizar. Se escala con el texto del sistema
+        /// para que al 200% sigan cabiendo las filas sin recortarse.
         SizedBox(
-          height: 340,
+          height: _listHeight(context),
           child: filtered.isEmpty
               ? Center(
                   child: Text(
@@ -174,4 +214,43 @@ class _MoveTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Alterna entre ordenar por nivel o por nombre
+class _SortToggle extends StatelessWidget {
+  const _SortToggle({required this.sort, required this.onChanged});
+
+  final _MoveSort sort;
+  final ValueChanged<_MoveSort> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<_MoveSort>(
+      showSelectedIcon: false,
+      style: const ButtonStyle(
+        visualDensity: VisualDensity.compact,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      segments: <ButtonSegment<_MoveSort>>[
+        ButtonSegment<_MoveSort>(
+          value: _MoveSort.level,
+          label: Text(AppStrings.detailMovesOrderLevel),
+        ),
+        ButtonSegment<_MoveSort>(
+          value: _MoveSort.name,
+          label: Text(AppStrings.detailMovesOrderName),
+        ),
+      ],
+      selected: <_MoveSort>{sort},
+      onSelectionChanged: (Set<_MoveSort> selection) =>
+          onChanged(selection.first),
+    );
+  }
+}
+
+double _listHeight(BuildContext context) {
+  /// altura mínima para que no se recorten las filas
+  const double baseHeight = 340;
+  final double scale = MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);
+  return baseHeight * scale;
 }

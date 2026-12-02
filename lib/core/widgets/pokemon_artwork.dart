@@ -63,6 +63,11 @@ class _PokemonArtworkState extends State<PokemonArtwork> {
   Widget build(BuildContext context) {
     final double side = widget.size ?? 96;
 
+    /// Se decodifica al tamaño en píxeles que se va a pintar, no a
+    /// la resolución completa del artwork (~475×475)
+    final double dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final int? decodeSide = side <= 0 ? null : (side * dpr).round();
+
     return SizedBox(
       width: side,
       height: side,
@@ -88,6 +93,8 @@ class _PokemonArtworkState extends State<PokemonArtwork> {
             width: side,
             height: side,
             fit: BoxFit.contain,
+            cacheWidth: decodeSide,
+            cacheHeight: decodeSide,
             errorBuilder: (
               BuildContext context,
               Object error,

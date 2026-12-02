@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/localization/strings.dart';
 import '../../../app/providers.dart';
+import '../../../core/cache/image_store.dart';
 import '../../../core/errors/failure.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../pokemon/presentation/catalog_notifier.dart';
@@ -19,6 +22,21 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _syncing = false;
   bool _checking = false;
   String? _integrityMessage;
+
+  /// Tamaño de la caché de imágenes en disco. `null` mientras carga
+  ({int files, int bytes})? _imageStats;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadImageStats();
+  }
+
+  Future<void> _loadImageStats() async {
+    final ({int files, int bytes}) stats = await ImageStore.instance.stats();
+    if (!mounted) return;
+    setState(() => _imageStats = stats);
+  }
 
   Future<void> _syncNow() async {
     if (_syncing) return;
@@ -106,9 +124,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     if (confirmed != true) return;
 
+    /// El borrado de caché incluye las imágenes en disco, no solo las tablas
+    await ImageStore.instance.clear();
     await ref.read(catalogProvider.notifier).clearCache();
     if (!mounted) return;
-    setState(() => _integrityMessage = null);
+    setState(() {
+      _integrityMessage = null;
+      _imageStats = null;
+    });
     _snack(AppStrings.settingsCleared);
   }
 
@@ -165,6 +188,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       _formatTime(catalog.coverage.lastSync) ??
                       AppStrings.settingsNeverSynced,
                 ),
+
+                _KeyValue(
+                  label: AppStrings.settingsImages,
+                  value: _imageStats == null
+                      ? '…'
+                      : AppStrings.settingsImagesValue(
+                          _imageStats!.files,
+                          _formatBytes(_imageStats!.bytes),
+                          _formatBytes(ImageStore.maxBytes),
+                        ),
+                ),
+
                 if (catalog.downloading) ...<Widget>[
                   const SizedBox(height: 12),
                   const LinearProgressIndicator(minHeight: 3),
@@ -362,6 +397,14 @@ String? _formatTime(DateTime? time) {
   if (time == null) return null;
   return '${time.hour.toString().padLeft(2, '0')}:'
       '${time.minute.toString().padLeft(2, '0')}';
+}
+
+String _formatBytes(int bytes) {
+  if (bytes <= 0) return '0 B';
+  const suffixes = <String>['B', 'kB', 'MB', 'GB', 'TB'];
+  final int i = (math.log(bytes) / math.log(1024)).floor();
+  final double value = bytes / math.pow(1024, i);
+  return '${value.toStringAsFixed(1)} ${suffixes[i]}';
 }
 
 class _Section extends StatelessWidget {
