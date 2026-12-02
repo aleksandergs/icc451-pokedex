@@ -140,40 +140,8 @@ class PokemonLocalDataSource {
     return row.read<int>('c');
   }
 
-  Future<List<PokeType>> availableTypes() async {
-    final List<QueryRow> rows = await _db
-        .customSelect(
-          'SELECT DISTINCT t.id, t.name FROM type t '
-          'JOIN pokemon_type pt ON pt.type_id = t.id '
-          'ORDER BY t.id ASC',
-          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
-            _db.typeTable,
-            _db.pokemonType,
-          },
-        )
-        .get();
-    return rows
-        .map(
-          (QueryRow row) =>
-              PokeType(id: row.read<int>('id'), name: row.read<String>('name')),
-        )
-        .toList(growable: false);
-  }
-
-  Future<List<int>> availableGenerations() async {
-    final List<QueryRow> rows = await _db
-        .customSelect(
-          'SELECT DISTINCT generation_id FROM pokemon '
-          'WHERE generation_id IS NOT NULL ORDER BY generation_id ASC',
-          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
-            _db.pokemon,
-          },
-        )
-        .get();
-    return rows
-        .map((QueryRow row) => row.read<int>('generation_id'))
-        .toList(growable: false);
-  }
+  // Las opciones de filtro salen de un catálogo estático (ver
+  // `filter_options.dart`); aquí solo se cuentan las coincidencias locales.
 
   Future<PokemonSummary?> summaryOf(int id) async {
     final QueryRow? row = await _db
@@ -196,13 +164,6 @@ class PokemonLocalDataSource {
     return (_db.select(
       _db.syncState,
     )..where((SyncState t) => t.resource.equals(resource))).getSingleOrNull();
-  }
-
-  Future<DateTime?> lastSuccess(String resource) async {
-    final SyncStateData? row = await syncState(resource);
-    final int? millis = row?.lastSyncedAt;
-    if (millis == null || millis == 0) return null;
-    return DateTime.fromMillisecondsSinceEpoch(millis);
   }
 
   Future<PokemonDetail?> detailOf(int id) async {
@@ -621,6 +582,16 @@ class PokemonLocalDataSource {
     _db.notifyChanged();
   }
 
+  /// Actualiza solo la marca de sincronización de un recurso.
+  Future<void> touchLastSynced(String resource, DateTime at) async {
+    await (_db.update(
+      _db.syncState,
+    )..where((SyncState t) => t.resource.equals(resource))).write(
+      SyncStateCompanion(lastSyncedAt: Value<int?>(at.millisecondsSinceEpoch)),
+    );
+    _db.notifyChanged();
+  }
+
   /// Elimina el catalogo local completo (Pokemon, tipos, favoritos y estado de sync).
   Future<void> clearCatalog() async {
     await _db.transaction(() async {
@@ -631,6 +602,44 @@ class PokemonLocalDataSource {
       await _db.delete(_db.syncState).go();
     });
     _db.notifyChanged();
+  }
+
+  /// Pokémon locales que tienen cada tipo, para deshabilitar offline los
+  /// filtros que no pueden devolver nada
+  Future<Map<String, int>> typeCounts() async {
+    final List<QueryRow> rows = await _db
+        .customSelect(
+          'SELECT t.name AS name, COUNT(*) AS c '
+          'FROM pokemon_type pt JOIN type t ON t.id = pt.type_id '
+          'GROUP BY t.name',
+          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
+            _db.typeTable,
+            _db.pokemonType,
+          },
+        )
+        .get();
+    return <String, int>{
+      for (final QueryRow row in rows)
+        row.read<String>('name'): row.read<int>('c'),
+    };
+  }
+
+  /// Pokémon locales por generación.
+  Future<Map<int, int>> generationCounts() async {
+    final List<QueryRow> rows = await _db
+        .customSelect(
+          'SELECT generation_id AS generation_id, COUNT(*) AS c '
+          'FROM pokemon WHERE generation_id IS NOT NULL '
+          'GROUP BY generation_id',
+          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
+            _db.pokemon,
+          },
+        )
+        .get();
+    return <int, int>{
+      for (final QueryRow row in rows)
+        row.read<int>('generation_id'): row.read<int>('c'),
+    };
   }
 }
 

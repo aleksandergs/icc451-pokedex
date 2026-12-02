@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:icc451_pokedex/core/network/graphql_client.dart';
 import 'package:icc451_pokedex/core/sync/retry_policy.dart';
@@ -8,6 +7,7 @@ import '../../../core/errors/failure.dart';
 
 import '../../../core/network/pokeapi_queries.dart';
 import '../domain/catalog_filter.dart';
+import '../domain/filter_options.dart';
 import '../domain/pokemon.dart';
 import '../domain/pokemon_repository.dart';
 import 'pokemon_local_datasource.dart';
@@ -50,6 +50,14 @@ class PokemonRepositoryImpl implements PokemonRepository {
   /// Total publicado por el remoto, cacheado durante la sesión.
   int? _remoteTotalCache;
 
+  /// Si la consulta del total ya falló en esta sesión: evita reintentarla en
+  /// cada lectura de página cuando el servicio está caído
+  bool _remoteTotalFailed = false;
+
+  /// Hora de la última sincronización del catálogo, en milisegundos. Se mantiene
+  /// en memoria para no volver a leerla en cada página y se expone en la cobertura
+  int? _lastSyncMillis;
+
   @override
   Stream<PokemonSummary?> watchSummary(int pokemonId) async* {
     yield await local.summaryOf(pokemonId);
@@ -67,34 +75,28 @@ class PokemonRepositoryImpl implements PokemonRepository {
   }
 
   @override
-  Future<List<PokeType>> availableTypes() => local.availableTypes();
-
-  @override
-  Future<List<int>> availableGenerations() => local.availableGenerations();
-
-  @override
-  Future<DateTime?> lastCatalogSync() async {
-    final DateTime? fromMetadata = await local.lastSuccess(catalogResource);
-    if (fromMetadata != null) return fromMetadata;
-    final QueryRow row = await database
-        .customSelect(
-          'SELECT MAX(updated_at) AS last FROM pokemon',
-          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
-            database.pokemon,
-          },
-        )
-        .getSingle();
-    final int? millis = row.readNullable<int>('last');
-    return millis == null || millis == 0
-        ? null
-        : DateTime.fromMillisecondsSinceEpoch(millis);
+  Future<List<PokeTypeOption>> availableTypes() async {
+    final Map<String, int> counts = await local.typeCounts();
+    return <PokeTypeOption>[
+      for (final PokeType type in kPokemonTypeCatalog)
+        PokeTypeOption(type: type, localCount: counts[type.name] ?? 0),
+    ];
   }
 
-  /// Pokémon almacenados localmente (`sync_state.next_page` es el cursor del
-  /// remoto, no el total, así que se cuenta la tabla).
   @override
-  Future<int> catalogTotal() => local.countLocal();
+  Future<List<GenerationOption>> availableGenerations() async {
+    final Map<int, int> counts = await local.generationCounts();
+    return <GenerationOption>[
+      for (final int generation in kPokemonGenerationCatalog)
+        GenerationOption(
+          generation: generation,
+          localCount: counts[generation] ?? 0,
+        ),
+    ];
+  }
 
+  /// Descarga la tabla de eficacia de tipos la primera vez (necesaria para
+  /// calcular los *matchups* del detalle sin red).
   Future<void> _syncEfficacyTableIfNeeded() async {
     if (await local.efficacyCount() > 0) return;
     try {
@@ -134,8 +136,13 @@ class PokemonRepositoryImpl implements PokemonRepository {
     final List<int> modified = await local.idsWithModifiedContent(
       ids: pokemonIds,
     );
+
     if (modified.isEmpty) {
-      if (pokemonIds != null) await _verifyRemoteChanges(pokemonIds);
+      /// Sin alteraciones locales solo queda comprobar si el remoto cambió. Si
+      /// esa comprobación no se pudo hacer (offline) no se toca la vigencia.
+      if (pokemonIds != null && await _verifyRemoteChanges(pokemonIds)) {
+        await _markCatalogVerified();
+      }
       return <int>[];
     }
 
@@ -166,32 +173,67 @@ class PokemonRepositoryImpl implements PokemonRepository {
       status: 'restored',
       message: modified.join(','),
     );
+
+    /// La restauración confirmó el catálogo contra el remoto
+    await _markCatalogVerified();
+
     _log('Restaurados ${modified.length} registros alterados');
     return modified;
   }
 
-  /// Comprueba si el remoto cambió respecto al hash local, Pokémon a Pokémon, para no descargar el catálogo entero.
-  Future<void> _verifyRemoteChanges(Iterable<int> ids) async {
-    for (final int id in ids) {
-      final String? stored = await local.storedHash(id);
-      if (stored == null) continue;
+  /// Refresca la marca de vigencia del catálogo en memoria y en `sync_state`,
+  /// sin tocar el cursor de indexación
+  Future<void> _markCatalogVerified() async {
+    final DateTime now = DateTime.now();
+    _lastSyncMillis = now.millisecondsSinceEpoch;
+    await local.touchLastSynced(catalogResource, now);
+
+    /// Ya se confirmó que hay servicio: si el total remoto nunca se conoció (seintentó sin red),
+    /// se pide aquí para que el indicador pueda mostrar el total en vez de solo lo descargado
+    if (_remoteTotalCache == null) {
+      _remoteTotalFailed = false;
+      await _remoteTotal();
+    }
+  }
+
+  /// Comprueba si el remoto cambió respecto al hash local para no descargar el
+  /// catálogo entero. Devuelve `false` si algún lote no se pudo comprobar
+  Future<bool> _verifyRemoteChanges(Iterable<int> ids) async {
+    final List<int> targets = ids.toList(growable: false);
+    bool allVerified = true;
+
+    for (int i = 0; i < targets.length; i += 50) {
+      final List<int> chunk = targets.skip(i).take(50).toList(growable: false);
+
+      final Map<int, String> storedHashes = <int, String>{};
+      for (final int id in chunk) {
+        final String? stored = await local.storedHash(id);
+        if (stored != null) storedHashes[id] = stored;
+      }
+      if (storedHashes.isEmpty) continue;
+
       try {
         final List<PokemonDto> remoteRows = await remote.fetchCatalogByIds(
-          <int>[id],
+          chunk,
         );
-        if (remoteRows.isEmpty) continue;
-        if (contentHashOf(remoteRows.first) != stored) {
-          await database.writeTransaction(
-            () => local.upsertSummaries(<PokemonDto>[
-              remoteRows.first,
-            ], notify: false),
-          );
-          _log('Remoto actualizado: $id');
-        }
+        final List<PokemonDto> changed = remoteRows
+            .where(
+              (PokemonDto dto) => contentHashOf(dto) != storedHashes[dto.id],
+            )
+            .toList(growable: false);
+        if (changed.isEmpty) continue;
+
+        await database.writeTransaction(
+          () => local.upsertSummaries(changed, notify: false),
+        );
+        _log('Remoto actualizado: ${changed.map((PokemonDto d) => d.id)}');
       } on Object catch (error) {
-        _log('No se pudo verificar $id: $error');
+        allVerified = false;
+        _log('No se pudo verificar el lote ${chunk.first}-$chunk.last: $error');
       }
     }
+
+    return allVerified;
   }
 
   @override
@@ -200,17 +242,15 @@ class PokemonRepositoryImpl implements PokemonRepository {
     required int offset,
     required int limit,
     bool allowRemote = true,
-    bool forceRemote = false,
     String languageCode = 'es',
   }) async {
     await _ensureSession();
 
-    /// Un refresco desde la primera página reinicia la ingesta remota para que
-    /// las páginas se vuelvan a descargar.
-    if (forceRemote && offset == 0) await _resetRemoteSession();
-
+    /// El indice no depende del filtro: basta un lote por lectura, se aplique
+    /// el orden que se aplique. Antes se pedían hasta cinco páginas de 25 para
+    /// "buscar candidatos" con filtros restrictivos
     final AppFailure? failure = allowRemote
-        ? await _fillCandidates(filter, offset: offset, limit: limit)
+        ? (await _syncIndexBatch()).failure
         : null;
 
     return _localPage(
@@ -224,95 +264,95 @@ class PokemonRepositoryImpl implements PokemonRepository {
   }
 
   @override
-  Future<void> clearCatalog() async {
-    /// `clearCatalog` borra también la fila de `sync_state`, así que el cursor
-    /// persistido desaparece con él.
-    _remoteCursor = 0;
-    _remoteExhausted = false;
-    _sessionLoaded = true;
-    _remoteTotalCache = null;
-    await local.clearCatalog();
+  Future<int> syncCatalogIndex({int batches = 1}) async {
+    await _ensureSession();
+
+    /// Un pedido explícito de sincronización vuelve a intentar el total remoto aunque haya fallado antes
+    _remoteTotalFailed = false;
+
+    /// Se pide explícitamente porque con el índice ya completo no se descarga
+    /// ningún lote y el indicador necesita el total para decir «x de n».
+    await _remoteTotal();
+
+    int rows = 0;
+    for (int i = 0; i < batches; i++) {
+      final ({int rows, AppFailure? failure}) batch = await _syncIndexBatch();
+      rows += batch.rows;
+      if (batch.failure != null) {
+        _log('Fallo en la sincronización del índice: ${batch.failure}');
+        break;
+      }
+    }
+
+    if (rows > 0) {
+      _log('Índice sincronizado: $rows filas nuevas o actualizadas');
+    }
+    return rows;
   }
 
   /// Restaura el estado de ingesta guardado en `sync_state`: tras reiniciar la
-  /// app seguimos bajando desde donde nos quedamos en vez de re-descargar todo.
+  /// app se sigue bajando desde donde quedó en vez de re-descargar todo.
   Future<void> _ensureSession() async {
     if (_sessionLoaded) return;
     final SyncStateData? row = await local.syncState(catalogResource);
     _remoteCursor = int.tryParse(row?.nextPage ?? '') ?? 0;
     _remoteExhausted = row?.status == _statusExhausted;
+    _lastSyncMillis = row?.lastSyncedAt;
     _sessionLoaded = true;
   }
 
-  Future<void> _resetRemoteSession() async {
-    _remoteCursor = 0;
-    _remoteExhausted = false;
-    _sessionLoaded = true;
-    await _saveCacheState();
-  }
-
-  /// Total publicado por el remoto (una sola petición por sesión). Sirve para
-  /// saber que el cursor llegó al final sin pedir una página vacía extra.
+  /// Total publicado por el remoto (una sola petición por sesión). Sirve para saber
+  /// cuándo el cursor llegó al final y para informar la cobertura del catálogo local
   Future<int?> _remoteTotal() async {
     if (_remoteTotalCache != null) return _remoteTotalCache;
+
+    /// Si ya falló en esta sesión no se reintenta en cada página: el estado del
+    /// servicio lo recupera el monitor de conectividad, no esta llamada.
+    if (_remoteTotalFailed) return null;
+
     try {
       _remoteTotalCache = await remote.catalogTotal();
     } on AppFailure catch (error) {
+      _remoteTotalFailed = true;
       _log('Total remoto no disponible: $error');
       return null;
     }
     return _remoteTotalCache;
   }
 
-  /// Descarga páginas remotas (siempre en orden de Pokédex) hasta tener
-  /// candidatos suficientes para la página pedida: con filtros u otro orden se
-  /// necesitan más filas locales que el tamaño de una página, así que se piden
-  /// de a poco y con un tope por llamada para no bloquear la interfaz.
-  Future<AppFailure?> _fillCandidates(
-    CatalogFilter filter, {
-    required int offset,
-    required int limit,
-  }) async {
-    const int maxDownloadsPerCall = 5;
-    final int target = offset + limit;
+  /// Descarga y persiste **un lote** del índice del catálogo.
+  /// El cursor sólo avanza cuando la escritura ya se confirmó, así una
+  /// interrupción se reanuda donde quedó, sin duplicar ni dejar huecos
+  Future<({int rows, AppFailure? failure})> _syncIndexBatch() async {
+    if (_remoteExhausted) return (rows: 0, failure: null);
 
-    for (int attempt = 0; attempt < maxDownloadsPerCall; attempt++) {
-      if (_remoteExhausted) return null;
-
-      /// Ya se cubrieron las primeras `target` filas remotas de la sesión; sólo
-      /// se sigue descargando si el filtro todavía no tiene resultados suficientes.
-      if (_remoteCursor >= target) {
-        final int matched = await local.countCatalog(filter);
-        if (matched >= target) return null;
-      }
-
-      try {
-        final List<PokemonDto> items = await remote.fetchCatalogPage(
-          limit: catalogPageSize,
-          offset: _remoteCursor,
-        );
-        if (items.isEmpty) {
-          _remoteExhausted = true;
-          await _saveCacheState();
-          return null;
-        }
-
-        await database.writeTransaction(() => local.upsertSummaries(items));
-        _remoteCursor += items.length;
-
-        if (items.length < catalogPageSize) {
-          _remoteExhausted = true;
-        } else {
-          final int? total = await _remoteTotal();
-          if (total != null && _remoteCursor >= total) _remoteExhausted = true;
-        }
+    try {
+      final List<PokemonDto> items = await remote.fetchCatalogIndex(
+        limit: catalogIndexBatchSize,
+        offset: _remoteCursor,
+      );
+      if (items.isEmpty) {
+        _remoteExhausted = true;
         await _saveCacheState();
-      } on AppFailure catch (failure) {
-        return failure;
+        return (rows: 0, failure: null);
       }
-    }
 
-    return null;
+      await database.writeTransaction(() => local.upsertSummaries(items));
+      _remoteCursor += items.length;
+
+      if (items.length < catalogIndexBatchSize) {
+        _remoteExhausted = true;
+      } else {
+        final int? total = await _remoteTotal();
+        if (total != null && _remoteCursor >= total) _remoteExhausted = true;
+      }
+      await _saveCacheState();
+
+      _log('Índice: $_remoteCursor filas');
+      return (rows: items.length, failure: null);
+    } on AppFailure catch (failure) {
+      return (rows: 0, failure: failure);
+    }
   }
 
   /// Lee la página desde local (fuente de verdad) y calcula si hay más.
@@ -330,32 +370,64 @@ class PokemonRepositoryImpl implements PokemonRepository {
       limit: limit,
       languageCode: languageCode,
     );
-    final int localTotal = await local.countCatalog(filter);
+    final int localMatches = await local.countCatalog(filter);
 
-    /// `true` si la página vino completa, si quedan filas locales por debajo
-    /// del offset pedido o si el remoto todavía tiene páginas sin descargar.
+    /// `true` si la ventana vino completa, si quedan filas que cumplen el
+    /// filtro fuera de ella o si el remoto todavía tiene lotes sin indexar.
     final bool hasMore =
         items.length >= limit ||
-        offset + items.length < localTotal ||
+        offset + items.length < localMatches ||
         (allowRemote && !_remoteExhausted);
 
-    return CatalogPageResult(items: items, hasMore: hasMore, error: error);
+    /// Sin red no se intenta pedir el total: se usa el que ya se conozca (o
+    /// `null`, y el indicador dice "x descargados").
+    final int? remoteTotal = allowRemote
+        ? await _remoteTotal()
+        : _remoteTotalCache;
+
+    return CatalogPageResult(
+      items: items,
+      hasMore: hasMore,
+      error: error,
+      coverage: CatalogCoverage(
+        local: await local.countLocal(),
+        remote: remoteTotal,
+        lastSync: _lastSyncAt,
+      ),
+    );
   }
 
-  /// Guarda el avance de la ingesta remota y cuántos Pokémon hay en caché.
+  DateTime? get _lastSyncAt => _lastSyncMillis == null
+      ? null
+      : DateTime.fromMillisecondsSinceEpoch(_lastSyncMillis!);
+
+  /// Guarda el avance de la ingesta remota y cuántos Pokémon hay en caché
   Future<void> _saveCacheState() async {
     final int cached = await local.countLocal();
+    final DateTime now = DateTime.now();
+    _lastSyncMillis = now.millisecondsSinceEpoch;
 
     await local.saveSyncState(
       resource: catalogResource,
-      lastSyncedAt: DateTime.now(),
+      lastSyncedAt: now,
       status: _remoteExhausted ? _statusExhausted : _statusCached,
       nextPage: '$_remoteCursor',
       message: '$cached Pokemons en cache',
     );
   }
 
-  void _log(String message) {
-    debugPrint('[Pokedex][sync] $message');
+  @override
+  Future<void> clearCatalog() async {
+    /// `clearCatalog` borra también la fila de `sync_state`, así que el cursor
+    /// persistido desaparece con él.
+    _remoteCursor = 0;
+    _remoteExhausted = false;
+    _sessionLoaded = true;
+    _remoteTotalCache = null;
+    _remoteTotalFailed = false;
+    _lastSyncMillis = null;
+    await local.clearCatalog();
   }
+
+  void _log(String message) => debugPrint('[Pokedex][sync] $message');
 }

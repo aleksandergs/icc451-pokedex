@@ -17,7 +17,6 @@ class CatalogState {
     this.refreshError = false,
     this.downloading = false,
     this.consumed = 0,
-    this.localMatches = 0,
     this.coverage = const CatalogCoverage(local: 0),
     this.error,
   });
@@ -40,10 +39,7 @@ class CatalogState {
   /// consistente pide `consumed + catalogPageSize`.
   final int consumed;
 
-  /// Filas locales que cumplen el filtro activo.
-  final int localMatches;
-
-  /// Cuánto del catálogo remoto está descargado (RF-FIL-05, IND-04).
+  /// Cuánto del catálogo remoto está descargado
   final CatalogCoverage coverage;
 
   final AppFailure? error;
@@ -59,7 +55,6 @@ class CatalogState {
     bool? refreshError,
     bool? downloading,
     int? consumed,
-    int? localMatches,
     CatalogCoverage? coverage,
     AppFailure? error,
     bool clearError = false,
@@ -71,7 +66,6 @@ class CatalogState {
     refreshError: clearError ? false : (refreshError ?? this.refreshError),
     downloading: downloading ?? this.downloading,
     consumed: consumed ?? this.consumed,
-    localMatches: localMatches ?? this.localMatches,
     coverage: coverage ?? this.coverage,
     error: clearError ? null : (error ?? this.error),
   );
@@ -122,7 +116,6 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     items: page.items,
     hasMore: page.hasMore,
     consumed: consumed,
-    localMatches: page.localMatches,
     coverage: page.coverage,
     refreshing: refreshing,
     downloading: downloading,
@@ -305,24 +298,12 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     await refresh();
   }
 
-  /// Cuando la red vuelve, reanuda la carga de la forma más barata posible:
-  /// recarga la ventana desde local (que el repositorio alimenta con un lote
-  /// del índice) o simplemente quita el error para que el usuario pueda seguir
-  /// paginando.
+  /// Cuando la red vuelve, reanuda la actualización: verifica los Pokémon visibles, sigue
+  /// indexando el catálogo y refresca la ventana. Así la cobertura y la hora de la última
+  /// sincronización del indicador global se actualizan sin que el usuario toque nada
   Future<void> onReconnected() async {
     if (state.isLoading) return;
-
-    final CatalogState? current = state.value;
-    if (current == null || current.items.isEmpty) {
-      await refresh();
-      return;
-    }
-
-    if (current.error != null || current.refreshError) {
-      state = AsyncData<CatalogState>(
-        current.copyWith(clearError: true, refreshing: false),
-      );
-    }
+    await refresh();
   }
 }
 

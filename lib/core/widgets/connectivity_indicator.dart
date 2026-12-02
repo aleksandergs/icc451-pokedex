@@ -7,7 +7,9 @@ import '../sync/sync_state.dart';
 
 /// Indicador global de conectividad.
 class ConnectivityIndicator extends ConsumerWidget {
-  const ConnectivityIndicator({super.key});
+  const ConnectivityIndicator({this.coverage, super.key});
+
+  final String? coverage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,9 +22,14 @@ class ConnectivityIndicator extends ConsumerWidget {
         ? _IndicatorStyle.checking
         : (state.isOnline ? _IndicatorStyle.online : _IndicatorStyle.offline);
 
+    final String? detail = coverage;
+    final String semanticsLabel = detail == null
+        ? '${AppStrings.appTitle}, $label'
+        : '${AppStrings.appTitle}, $label, $detail';
+
     return Semantics(
       liveRegion: true,
-      label: '${AppStrings.appTitle}, $label',
+      label: semanticsLabel,
       child: ExcludeSemantics(
         child: Material(
           color: style.background,
@@ -32,11 +39,25 @@ class ConnectivityIndicator extends ConsumerWidget {
               children: <Widget>[
                 Icon(style.icon, size: 18, color: style.foreground),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: style.foreground,
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        TextSpan(
+                          text: label,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        if (detail != null)
+                          TextSpan(
+                            text: ' - $detail',
+                            style: TextStyle(
+                              color: style.foreground.withValues(alpha: 0.75),
+                            ),
+                          ),
+                      ],
+                    ),
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: style.foreground),
                   ),
                 ),
               ],

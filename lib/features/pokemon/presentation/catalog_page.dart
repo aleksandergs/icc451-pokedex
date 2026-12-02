@@ -27,6 +27,8 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
 
+  bool _loadMoreScheduled = false;
+
   @override
   void initState() {
     super.initState();
@@ -48,16 +50,37 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
     });
   }
 
+  void _scheduleLoadMore() {
+    if (_loadMoreScheduled) return;
+    _loadMoreScheduled = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      _loadMoreScheduled = false;
+      if (!mounted) return;
+
+      /// El estado pudo cambiar mientras se esperaba al frame.
+      final CatalogState current =
+          ref.read(catalogProvider).value ?? const CatalogState();
+      if (!current.hasMore ||
+          current.loadingMore ||
+          current.refreshing ||
+          current.downloading) {
+        return;
+      }
+
+      ref.read(catalogProvider.notifier).loadMore();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    /// Al recuperar la conexion reanudamos la carga
     ref.listen<AsyncValue<SyncState>>(syncStateProvider, (
       AsyncValue<SyncState>? previous,
       AsyncValue<SyncState> next,
     ) {
-      final bool wasOnline = previous?.value?.isOnline ?? false;
+      final bool? wasOnline = previous?.value?.isOnline;
       final bool isOnline = next.value?.isOnline ?? false;
-      if (!wasOnline && isOnline) {
+      if (wasOnline == false && isOnline) {
         ref.read(catalogProvider.notifier).onReconnected();
       }
     });
@@ -120,7 +143,6 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
       /// Body: barra de progreso + pokedex.
       body: Column(
         children: <Widget>[
-
           TextField(
             controller: _searchController,
             onChanged: _onSearchChanged,
@@ -128,15 +150,15 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
             decoration: InputDecoration(
               hintText: AppStrings.searchHint,
               prefixIcon: const Icon(Icons.search),
-              suffixIcon: filter.search.isEmpty ?
-                null :
-                IconButton(
-                  icon: const Icon(Icons.clear),
-                  onPressed: () {
-                    _searchController.clear();
-                    ref.read(catalogFilterProvider.notifier).setSearch('');
-                  },
-                ),
+              suffixIcon: filter.search.isEmpty
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                        ref.read(catalogFilterProvider.notifier).setSearch('');
+                      },
+                    ),
             ),
           ),
 
@@ -226,7 +248,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                   scrollInfo.metrics.pixels >=
                   scrollInfo.metrics.maxScrollExtent - 400;
               if (reachedEnd && state.hasMore && !state.loadingMore) {
-                ref.read(catalogProvider.notifier).loadMore();
+                _scheduleLoadMore();
               }
               return false;
             },
@@ -264,56 +286,75 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
   }
 
   Widget _buildFooter(WidgetRef ref, CatalogState state) {
+    /// Descargar el catálogo completo solo tiene sentido si falta algo, hay red
+    /// y no hay otra sincronización en curso
+    final bool isOnline = ref.watch(syncStateProvider).value?.isOnline ?? true;
+    final bool canDownloadFull =
+        state.isPartial && isOnline && !state.loadingMore;
+
+    final Widget content;
     if (state.loadingMore) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Center(
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
+      content = const SizedBox(
+        width: 24,
+        height: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
       );
-    }
-
-    if (state.error != null) {
+    } else if (state.error != null) {
       final AppFailure failure = state.error!;
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Column(
-          children: <Widget>[
-            Text(_messageFor(failure), textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => state.refreshError
-                  ? ref.read(catalogProvider.notifier).refresh()
-                  : ref.read(catalogProvider.notifier).retryLoadMore(),
-              icon: const Icon(Icons.refresh),
-              label: const Text(AppStrings.retry),
+      content = Column(
+        children: <Widget>[
+          Text(_messageFor(failure), textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => state.refreshError
+                ? ref.read(catalogProvider.notifier).refresh()
+                : ref.read(catalogProvider.notifier).retryLoadMore(),
+            icon: const Icon(Icons.refresh),
+            label: const Text(AppStrings.retry),
+          ),
+        ],
+      );
+    } else if (state.downloading) {
+      content = Column(
+        children: <Widget>[
+          const LinearProgressIndicator(minHeight: 2),
+          const SizedBox(height: 8),
+          Text(
+            AppStrings.catalogCoverage(
+              state.coverage.local,
+              state.coverage.remote,
             ),
-          ],
-        ),
+          ),
+        ],
+      );
+    } else if (!state.hasMore) {
+      content = const Text(AppStrings.endOfCatalog);
+    } else {
+      /// Botón manual: el scroll infinito se dispara 400 px antes del final,
+      /// pero con filtros puede quedar una lista corta sin scroll que lo active.
+      content = OutlinedButton.icon(
+        onPressed: () => ref.read(catalogProvider.notifier).loadMore(),
+        icon: const Icon(Icons.expand_more),
+        label: const Text(AppStrings.loadMore),
       );
     }
 
-    if (!state.hasMore) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
-        child: Center(child: Text(AppStrings.endOfCatalog)),
-      );
-    }
-
-    /// Botón manual: el scroll infinito se dispara 400 px antes del final, pero
-    /// con filtros puede quedar una lista corta sin scroll que lo active.
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      child: Center(
-        child: OutlinedButton.icon(
-          onPressed: () => ref.read(catalogProvider.notifier).loadMore(),
-          icon: const Icon(Icons.expand_more),
-          label: const Text(AppStrings.loadMore),
-        ),
+      child: Column(
+        children: <Widget>[
+          Center(child: content),
+          if (canDownloadFull) ...<Widget>[
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: state.downloading
+                  ? null
+                  : () => ref.read(catalogProvider.notifier).downloadCatalog(),
+              icon: const Icon(Icons.cloud_download_outlined),
+              label: const Text(AppStrings.downloadAll),
+            ),
+          ],
+        ],
       ),
     );
   }

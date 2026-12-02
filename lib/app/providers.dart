@@ -12,6 +12,7 @@ import '../features/pokemon/data/pokemon_local_datasource.dart';
 import '../features/pokemon/data/pokemon_remote_datasource.dart';
 import '../features/pokemon/data/pokemon_repository_impl.dart';
 import '../features/pokemon/domain/catalog_filter.dart';
+import '../features/pokemon/domain/filter_options.dart';
 import '../features/pokemon/domain/pokemon.dart';
 import '../features/pokemon/domain/pokemon_repository.dart';
 import '../features/settings/data/preferences_store.dart';
@@ -170,13 +171,14 @@ catalogFilterProvider =
       (Ref ref) => CatalogFilterNotifier(ref.watch(preferencesProvider)),
     );
 
-final FutureProvider<List<PokeType>> availableTypesProvider =
-    FutureProvider.autoDispose<List<PokeType>>(
+/// Opciones de filtro: catálogo estático de tipos con cuántos hay en local
+final FutureProvider<List<PokeTypeOption>> availableTypesProvider =
+    FutureProvider.autoDispose<List<PokeTypeOption>>(
       (Ref ref) => ref.watch(pokemonRepositoryProvider).availableTypes(),
     );
 
-final FutureProvider<List<int>> availableGenerationsProvider =
-    FutureProvider.autoDispose<List<int>>(
+final FutureProvider<List<GenerationOption>> availableGenerationsProvider =
+    FutureProvider.autoDispose<List<GenerationOption>>(
       (Ref ref) => ref.watch(pokemonRepositoryProvider).availableGenerations(),
     );
 

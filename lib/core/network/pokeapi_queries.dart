@@ -1,8 +1,18 @@
 library;
 
-/// una pagina del catalogo de la pokedex dado por offset-limit
-const String kCatalogQuery = r'''
-query CatalogPage($limit: Int!, $offset: Int!) {
+/// total de Pokemons (para calcular el numero de paginas)
+const String kCatalogCountQuery = r'''
+query CatalogCount {
+  pokemon_aggregate(where: {is_default: {_eq: true}}) {
+    aggregate { count }
+  }
+}
+''';
+
+/// Indice del catalogo: lo mínimo para listar, filtrar y ordenar en la base
+/// local
+const String kCatalogIndexQuery = r'''
+query CatalogIndex($limit: Int!, $offset: Int!) {
   pokemon(
     limit: $limit
     offset: $offset
@@ -13,7 +23,6 @@ query CatalogPage($limit: Int!, $offset: Int!) {
     name
     height
     weight
-    base_experience
     pokemon_species_id
     pokemontypes(order_by: {slot: asc}) {
       slot
@@ -29,22 +38,12 @@ query CatalogPage($limit: Int!, $offset: Int!) {
       is_legendary
       is_mythical
       evolution_chain_id
-      evolves_from_species_id
       generation { name }
       pokemonspeciesnames(where: {language_id: {_in: [7, 9]}}) {
         name
         language_id
       }
     }
-  }
-}
-''';
-
-/// total de Pokemons (para calcular el numero de paginas)
-const String kCatalogCountQuery = r'''
-query CatalogCount {
-  pokemon_aggregate(where: {is_default: {_eq: true}}) {
-    aggregate { count }
   }
 }
 ''';

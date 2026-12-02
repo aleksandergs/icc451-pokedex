@@ -5,7 +5,7 @@ import '../../../../app/providers.dart';
 import '../../../../app/localization/strings.dart';
 import '../../../../app/theme/theme.dart';
 import '../domain/catalog_filter.dart';
-import '../domain/pokemon.dart';
+import '../domain/filter_options.dart';
 
 /// Hoja modal con filtros por tipo y generación y ordenación
 class FiltersSheet extends ConsumerWidget {
@@ -22,10 +22,16 @@ class FiltersSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final String language = Localizations.localeOf(context).languageCode;
     final CatalogFilter filter = ref.watch(catalogFilterProvider);
-    final List<PokeType> types =
-        ref.watch(availableTypesProvider).value ?? const <PokeType>[];
-    final List<int> generations =
-        ref.watch(availableGenerationsProvider).value ?? const <int>[];
+
+    /// Si no hay red, un filtro sin coincidencias locales no puede devolver
+    /// nada: se deshabilita en vez de dejar al usuario en un vacío sin salida
+    final bool isOnline = ref.watch(syncStateProvider).value?.isOnline ?? true;
+
+    final List<PokeTypeOption> types =
+        ref.watch(availableTypesProvider).value ?? const <PokeTypeOption>[];
+    final List<GenerationOption> generations =
+        ref.watch(availableGenerationsProvider).value ??
+        const <GenerationOption>[];
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -83,21 +89,26 @@ class FiltersSheet extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: types
-                  .map(
-                    (PokeType type) => FilterChip(
-                      selectedColor: TypeColors.of(type.name)
+                  .map((PokeTypeOption option) {
+                    final String name = option.type.name;
+                    final bool enabled = isOnline || option.hasLocalMatches;
+                    final bool selected = filter.types.contains(name);
+                    return FilterChip(
+                      selectedColor: TypeColors.of(name)
                           .withValues(alpha: 0.35),
                       avatar: CircleAvatar(
                         radius: 8,
-                        backgroundColor: TypeColors.of(type.name),
+                        backgroundColor: TypeColors.of(name),
                       ),
-                      label: Text(TypeColors.label(type.name, language)),
-                      selected: filter.types.contains(type.name),
-                      onSelected: (bool _) => ref
-                          .read(catalogFilterProvider.notifier)
-                          .toggleType(type.name),
-                    ),
-                  )
+                      label: Text(TypeColors.label(name, language)),
+                      selected: selected,
+                      onSelected: enabled
+                          ? (bool _) => ref
+                                .read(catalogFilterProvider.notifier)
+                                .toggleType(name)
+                          : null,
+                    );
+                  })
                   .toList(growable: false),
             ),
             const SizedBox(height: 20),
@@ -110,15 +121,20 @@ class FiltersSheet extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: generations
-                  .map(
-                    (int generation) => FilterChip(
-                      label: Text('${AppStrings.generation} $generation'),
-                      selected: filter.generations.contains(generation),
-                      onSelected: (bool _) => ref
-                          .read(catalogFilterProvider.notifier)
-                          .toggleGeneration(generation),
-                    ),
-                  )
+                  .map((GenerationOption option) {
+                    final bool enabled = isOnline || option.hasLocalMatches;
+                    return FilterChip(
+                      label: Text(
+                        '${AppStrings.generation} ${option.generation}',
+                      ),
+                      selected: filter.generations.contains(option.generation),
+                      onSelected: enabled
+                          ? (bool _) => ref
+                                .read(catalogFilterProvider.notifier)
+                                .toggleGeneration(option.generation)
+                          : null,
+                    );
+                  })
                   .toList(growable: false),
             ),
             const SizedBox(height: 24),

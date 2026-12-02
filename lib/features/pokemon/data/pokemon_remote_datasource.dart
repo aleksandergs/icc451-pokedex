@@ -21,13 +21,16 @@ class PokemonRemoteDataSource {
     return (inner['count'] as num?)?.toInt() ?? 0;
   }
 
-  /// Una pagina del catalogo.
-  Future<List<PokemonDto>> fetchCatalogPage({
+  /// Lote del indice del catalogo (consulta ligera, en orden de Pokédex).
+  /// Es la única descarga que "ordena" el catálogo local: las páginas que ve el
+  /// usuario se resuelven después en SQL, así los filtros y el orden no
+  /// dependen del remoto.
+  Future<List<PokemonDto>> fetchCatalogIndex({
     required int limit,
     required int offset,
   }) async {
     final Map<String, dynamic> data = await _client.query(
-      kCatalogQuery,
+      kCatalogIndexQuery,
       variables: <String, dynamic>{'limit': limit, 'offset': offset},
     );
     final List<dynamic> nodes =

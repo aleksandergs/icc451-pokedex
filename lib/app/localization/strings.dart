@@ -10,8 +10,6 @@ abstract final class AppStrings {
   static const String emptyCatalogTitle = 'Aún no hay Pokémon';
   static const String emptyCatalogMessage =
       'Conéctate a Internet para descargar el catálogo';
-  static const String emptyCatalogOfflineMessage =
-      'No hay conexión y todavía no se ha descargado ningún Pokémon';
   static const String errorTitle = 'No se pudo actualizar';
   static const String errorService =
       'El servicio no respondió. Se muestran los datos guardados';
@@ -58,6 +56,26 @@ abstract final class AppStrings {
   static const String cacheCleared = 'Caché eliminada';
   static const String endOfCatalog = 'No hay más Pokémon';
   static const String loadMore = 'Cargar más';
+
+  static String catalogCoverage(int local, int? remote) => remote == null
+      ? catalogLocalCoverage(local)
+      : '$local de $remote Pokémon descargados';
+
+  static String catalogLocalCoverage(int local) => '$local Pokémon en local';
+
+  static String coverageWithFreshness(
+    int local,
+    int? remote,
+    String? time, {
+    bool isOnline = true,
+  }) {
+    final String counts = isOnline
+        ? catalogCoverage(local, remote)
+        : catalogLocalCoverage(local);
+    return time == null ? counts : '$counts · $time';
+  }
+
+  static const String downloadAll = 'Descargar catálogo completo';
 
   static const String imageUnavailable = 'Imagen no disponible';
 }
