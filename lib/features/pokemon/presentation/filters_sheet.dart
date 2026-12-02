@@ -55,7 +55,7 @@ class FiltersSheet extends ConsumerWidget {
                 TextButton(
                   onPressed: () =>
                       ref.read(catalogFilterProvider.notifier).clear(),
-                  child: const Text(AppStrings.clearFilters),
+                  child: Text(AppStrings.clearFilters),
                 ),
               ],
             ),
@@ -141,7 +141,7 @@ class FiltersSheet extends ConsumerWidget {
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text(AppStrings.applyFilters),
+              child: Text(AppStrings.applyFilters),
             ),
           ],
         );

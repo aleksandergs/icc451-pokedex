@@ -23,7 +23,7 @@ class PokemonLocalDataSource {
     CatalogFilter filter,
   ) {
     final List<Variable<Object>> vars = <Variable<Object>>[];
-    final StringBuffer where = StringBuffer('1 = 1');
+    final StringBuffer where = StringBuffer('p.is_default = 1');
 
     final String search = filter.search.trim().toLowerCase();
     if (search.isNotEmpty) {
@@ -350,7 +350,9 @@ class PokemonLocalDataSource {
 
   Future<int> countLocal() async {
     final QueryRow row = await _db
-        .customSelect('SELECT COUNT(*) AS c FROM pokemon')
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM pokemon WHERE is_default = 1',
+        )
         .getSingle();
     return row.read<int>('c');
   }
@@ -610,11 +612,14 @@ class PokemonLocalDataSource {
     final List<QueryRow> rows = await _db
         .customSelect(
           'SELECT t.name AS name, COUNT(*) AS c '
-          'FROM pokemon_type pt JOIN type t ON t.id = pt.type_id '
+          'FROM pokemon_type pt '
+          'JOIN type t ON t.id = pt.type_id '
+          'JOIN pokemon p ON p.id = pt.pokemon_id AND p.is_default = 1 '
           'GROUP BY t.name',
           readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
             _db.typeTable,
             _db.pokemonType,
+            _db.pokemon,
           },
         )
         .get();
@@ -629,7 +634,7 @@ class PokemonLocalDataSource {
     final List<QueryRow> rows = await _db
         .customSelect(
           'SELECT generation_id AS generation_id, COUNT(*) AS c '
-          'FROM pokemon WHERE generation_id IS NOT NULL '
+          'FROM pokemon WHERE generation_id IS NOT NULL AND is_default = 1 '
           'GROUP BY generation_id',
           readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
             _db.pokemon,

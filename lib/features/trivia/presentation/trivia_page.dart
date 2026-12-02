@@ -190,12 +190,25 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
     }
   }
 
+  void _backToLobby() {
+    _timer?.cancel();
+    setState(() {
+      _finished = false;
+      _loading = false;
+      _error = null;
+      _questions = const <TriviaQuestion>[];
+      _index = 0;
+      _selectedId = null;
+      _unlocked = const <TriviaAchievement>[];
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final AsyncValue<int> available = ref.watch(triviaAvailabilityProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.triviaTab)),
+      appBar: AppBar(title: Text(AppStrings.triviaTab)),
       body: switch (available) {
         AsyncValue<int>(isLoading: true, value: null) => const Center(
           child: CircularProgressIndicator(),
@@ -224,12 +237,12 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
 
   Widget _buildContent(BuildContext context) {
     if (_loading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
             Text(AppStrings.triviaPreparing),
           ],
         ),
@@ -261,6 +274,7 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
     final List<TriviaAchievement> achievements =
         ref.watch(triviaAchievementsProvider).value ??
         const <TriviaAchievement>[];
+    final String language = Localizations.localeOf(context).languageCode;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -287,10 +301,11 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${TriviaRepository.questionsPerGame} preguntas · '
-                  '${TriviaRepository.secondsPerQuestion} s cada una · '
-                  '${TriviaRepository.basePoints} puntos por acierto '
-                  'más 1 por segundo restante.',
+                  AppStrings.triviaRules(
+                    TriviaRepository.questionsPerGame,
+                    TriviaRepository.secondsPerQuestion,
+                    TriviaRepository.basePoints,
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -299,7 +314,7 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
                 FilledButton.icon(
                   onPressed: _startGame,
                   icon: const Icon(Icons.play_arrow),
-                  label: const Text(AppStrings.triviaStart),
+                  label: Text(AppStrings.triviaStart),
                 ),
               ],
             ),
@@ -308,7 +323,7 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
         const SizedBox(height: 12),
         _RankingSection(ranking: ranking),
         const SizedBox(height: 12),
-        _AchievementsSection(unlocked: achievements),
+        _AchievementsSection(unlocked: achievements, language: language),
       ],
     );
   }
@@ -442,6 +457,13 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
     final ThemeData theme = Theme.of(context);
     final List<TriviaResult> ranking =
         ref.watch(triviaRankingProvider).value ?? const <TriviaResult>[];
+
+    /// El apartado de logros debe seguir visible al terminar la partida, no
+    /// solo los recién desbloqueados de `_unlocked`
+    final List<TriviaAchievement> achievements =
+        ref.watch(triviaAchievementsProvider).value ??
+        const <TriviaAchievement>[];
+    final String language = Localizations.localeOf(context).languageCode;
     final int percent = _questions.isEmpty
         ? 0
         : ((_correct / _questions.length) * 100).round();
@@ -491,7 +513,7 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
                       for (final TriviaAchievement achievement in _unlocked)
                         Chip(
                           avatar: const Icon(Icons.emoji_events, size: 18),
-                          label: Text(achievement.title),
+                          label: Text(achievement.titleFor(language)),
                         ),
                     ],
                   ),
@@ -500,10 +522,24 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
                 if (_saving)
                   const LinearProgressIndicator(minHeight: 2)
                 else
-                  FilledButton.icon(
-                    onPressed: _startGame,
-                    icon: const Icon(Icons.replay),
-                    label: const Text(AppStrings.triviaPlayAgain),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      FilledButton.icon(
+                        onPressed: _startGame,
+                        icon: const Icon(Icons.replay),
+                        label: Text(AppStrings.triviaPlayAgain),
+                      ),
+
+                      /// Sin esta salida la antesala —donde viven el ranking y
+                      /// los logros— solo se veía reabriendo la app
+                      OutlinedButton.icon(
+                        onPressed: _backToLobby,
+                        icon: const Icon(Icons.home_outlined),
+                        label: Text(AppStrings.triviaBackToStart),
+                      ),
+                    ],
                   ),
               ],
             ),
@@ -511,6 +547,8 @@ class _TriviaPageState extends ConsumerState<TriviaPage> {
         ),
         const SizedBox(height: 12),
         _RankingSection(ranking: ranking),
+        const SizedBox(height: 12),
+        _AchievementsSection(unlocked: achievements, language: language),
       ],
     );
   }
@@ -746,9 +784,10 @@ class _RankingSection extends StatelessWidget {
 }
 
 class _AchievementsSection extends StatelessWidget {
-  const _AchievementsSection({required this.unlocked});
+  const _AchievementsSection({required this.unlocked, required this.language});
 
   final List<TriviaAchievement> unlocked;
+  final String language;
 
   @override
   Widget build(BuildContext context) {
@@ -807,13 +846,13 @@ class _AchievementsSection extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Text(
-                            achievement.title,
+                            achievement.titleFor(language),
                             style: theme.textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
-                            achievement.description,
+                            achievement.descriptionFor(language),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),

@@ -149,10 +149,23 @@ final StateNotifierProvider<ThemeModeNotifier, ThemeMode> themeModeProvider =
       (Ref ref) => ThemeModeNotifier(ref.watch(preferencesProvider)),
     );
 
-/// Idioma de la interfaz (persistido; por ahora solo hay `es`).
-final StateProvider<Locale> localeProvider = StateProvider<Locale>(
-  (Ref ref) => Locale(ref.watch(preferencesProvider).languageCode),
-);
+/// Idioma de la interfaz (español o inglés). Persiste cada cambio.
+class LocaleNotifier extends StateNotifier<Locale> {
+  LocaleNotifier(this._preferences) : super(Locale(_preferences.languageCode));
+
+  final PreferencesStore _preferences;
+
+  void setLanguage(String languageCode) {
+    if (languageCode == state.languageCode) return;
+    state = Locale(languageCode);
+    _preferences.setLanguageCode(languageCode);
+  }
+}
+
+final StateNotifierProvider<LocaleNotifier, Locale> localeProvider =
+    StateNotifierProvider<LocaleNotifier, Locale>(
+      (Ref ref) => LocaleNotifier(ref.watch(preferencesProvider)),
+    );
 
 /// Vista del catálogo (rejilla o lista). Persiste cada cambio.
 class CatalogViewNotifier extends StateNotifier<ViewMode> {

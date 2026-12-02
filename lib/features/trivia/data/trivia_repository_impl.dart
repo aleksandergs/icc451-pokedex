@@ -17,14 +17,17 @@ class TriviaRepositoryImpl implements TriviaRepository {
   final AppDatabase _db;
   final Random _random;
 
-  /// Pokémon con al menos un nombre legible
+  /// Pokémon con al menos un nombre legible. Solo formas base: las variantes
+  /// guardadas al abrir un detalle no son entradas del catálogo y no deben salir
+  /// como respuesta de la trivia.
   static const String _poolQuery =
-      'SELECT id, name, display_name_es, display_name_en FROM pokemon';
+      'SELECT id, name, display_name_es, display_name_en FROM pokemon '
+      'WHERE is_default = 1';
 
   @override
   Future<int> availableCount() async {
     final QueryRow row = await _db
-        .customSelect('SELECT COUNT(*) AS c FROM pokemon')
+        .customSelect('SELECT COUNT(*) AS c FROM pokemon WHERE is_default = 1')
         .getSingle();
     return row.read<int>('c');
   }
@@ -49,7 +52,7 @@ class TriviaRepositoryImpl implements TriviaRepository {
             .where((({int id, String label}) entry) => entry.label.isNotEmpty)
             .toList();
 
-    /// Se mezcla una vez: la partida y el orden de las opciones salen de aquí
+    /// Se mezcla una vez: decide qué Pokémon es el objetivo de cada pregunta
     pool.shuffle(_random);
 
     /// La pregunta usa un Pokémon distinto cada vez, sin repetir silueta
@@ -59,10 +62,13 @@ class TriviaRepositoryImpl implements TriviaRepository {
     for (int i = 0; i < total; i++) {
       final ({int id, String label}) target = pool[i];
 
+      final List<({int id, String label})> candidates =
+          List<({int id, String label})>.of(pool)..shuffle(_random);
+
       /// Se descartan nombres repetidos: dos opciones iguales harían la pregunta ambigua
       final Set<String> usedLabels = <String>{target.label.toLowerCase()};
       final List<TriviaOption> wrong = <TriviaOption>[];
-      for (final ({int id, String label}) candidate in pool) {
+      for (final ({int id, String label}) candidate in candidates) {
         if (candidate.id == target.id) continue;
         if (!usedLabels.add(candidate.label.toLowerCase())) continue;
         wrong.add(
@@ -167,53 +173,41 @@ class TriviaRepositoryImpl implements TriviaRepository {
   }
 
   @override
-  Stream<List<TriviaResult>> watchRanking({int limit = 5}) async* {
-    yield await _ranking(limit);
-    await for (final int _ in _db.changes) {
-      yield await _ranking(limit);
-    }
+  Stream<List<TriviaResult>> watchRanking({int limit = 5}) {
+    return (_db.select(_db.triviaResult)
+          ..orderBy(<OrderClauseGenerator<$TriviaResultTable>>[
+            ($TriviaResultTable t) =>
+                OrderingTerm(expression: t.score, mode: OrderingMode.desc),
+            ($TriviaResultTable t) =>
+                OrderingTerm(expression: t.playedAt, mode: OrderingMode.desc),
+          ])
+          ..limit(limit))
+        .watch()
+        .map(_toResults);
   }
 
   @override
-  Stream<List<TriviaAchievement>> watchAchievements() async* {
-    yield await _achievements();
-    await for (final int _ in _db.changes) {
-      yield await _achievements();
-    }
-  }
+  Stream<List<TriviaAchievement>> watchAchievements() =>
+      _db.select(_db.achievement).watch().map(_toAchievements);
 
-  Future<List<TriviaResult>> _ranking(int limit) async {
-    final List<TriviaResultData> rows =
-        await (_db.select(_db.triviaResult)
-              ..orderBy(<OrderClauseGenerator<$TriviaResultTable>>[
-                ($TriviaResultTable t) =>
-                    OrderingTerm(expression: t.score, mode: OrderingMode.desc),
-                ($TriviaResultTable t) => OrderingTerm(
-                  expression: t.playedAt,
-                  mode: OrderingMode.desc,
-                ),
-              ])
-              ..limit(limit))
-            .get();
+  List<TriviaResult> _toResults(List<TriviaResultData> rows) => <TriviaResult>[
+    for (final TriviaResultData row in rows)
+      TriviaResult(
+        score: row.score,
+        correctAnswers: row.correctAnswers,
+        totalQuestions: row.totalQuestions,
+        duration: Duration(milliseconds: row.durationMs),
+        bestStreak: row.bestStreak,
+        playedAt: DateTime.fromMillisecondsSinceEpoch(row.playedAt),
+      ),
+  ];
 
-    return <TriviaResult>[
-      for (final TriviaResultData row in rows)
-        TriviaResult(
-          score: row.score,
-          correctAnswers: row.correctAnswers,
-          totalQuestions: row.totalQuestions,
-          duration: Duration(milliseconds: row.durationMs),
-          bestStreak: row.bestStreak,
-          playedAt: DateTime.fromMillisecondsSinceEpoch(row.playedAt),
-        ),
-    ];
-  }
-
-  Future<List<TriviaAchievement>> _achievements() async {
-    final Set<String> unlocked = await _unlockedCodes();
-
-    /// Se recorre el catálogo, no la tabla: así el orden es estable y se
-    /// pueden mostrar también los que faltan
+  /// Se recorre el catálogo, no la tabla: así el orden es estable y se pueden
+  /// mostrar también los que faltan
+  List<TriviaAchievement> _toAchievements(List<AchievementData> rows) {
+    final Set<String> unlocked = rows
+        .map((AchievementData row) => row.code)
+        .toSet();
     return <TriviaAchievement>[
       for (final TriviaAchievement achievement in TriviaAchievements.all)
         if (unlocked.contains(achievement.code)) achievement,

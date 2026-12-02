@@ -27,7 +27,7 @@ class FavoritesPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppStrings.favoritesTab),
+        title: Text(AppStrings.favoritesTab),
         actions: const <Widget>[ViewModeButton(), ThemeModeButton()],
       ),
       body: switch (favorites) {
@@ -41,7 +41,7 @@ class FavoritesPage extends ConsumerWidget {
           onRetry: () => ref.invalidate(favoritesProvider),
           icon: Icons.storage_outlined,
         ),
-        _ when items.isEmpty => const EmptyState(
+        _ when items.isEmpty => EmptyState(
           icon: Icons.favorite_border,
           title: AppStrings.favoritesEmptyTitle,
           message: AppStrings.favoritesEmptyMessage,

@@ -90,16 +90,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text(AppStrings.clearCacheTitle),
-        content: const Text(AppStrings.clearCacheMessage),
+        title: Text(AppStrings.clearCacheTitle),
+        content: Text(AppStrings.clearCacheMessage),
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(AppStrings.cancel),
+            child: Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(AppStrings.clearCacheConfirm),
+            child: Text(AppStrings.clearCacheConfirm),
           ),
         ],
       ),
@@ -132,11 +132,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final SyncState sync =
         ref.watch(syncStateProvider).value ?? const SyncState();
     final ThemeMode themeMode = ref.watch(themeModeProvider);
+    final Locale locale = ref.watch(localeProvider);
     final bool simulateOutage = ref.watch(simulateOutageProvider);
     final bool canReach = sync.canAttemptRemote;
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.settingsTab)),
+      appBar: AppBar(title: Text(AppStrings.settingsTab)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: <Widget>[
@@ -187,14 +188,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.sync),
-                      label: const Text(AppStrings.settingsSyncNow),
+                      label: Text(AppStrings.settingsSyncNow),
                     ),
                     OutlinedButton.icon(
                       onPressed: catalog.downloading || !canReach
                           ? null
                           : _downloadAll,
                       icon: const Icon(Icons.cloud_download_outlined),
-                      label: const Text(AppStrings.settingsDownloadAll),
+                      label: Text(AppStrings.settingsDownloadAll),
                     ),
                   ],
                 ),
@@ -232,7 +233,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       TextButton.icon(
                         onPressed: canReach ? _checkIntegrity : null,
                         icon: const Icon(Icons.fact_check_outlined),
-                        label: const Text(AppStrings.settingsCheckIntegrity),
+                        label: Text(AppStrings.settingsCheckIntegrity),
                       ),
                   ],
                 ),
@@ -247,20 +248,20 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               scrollDirection: Axis.horizontal,
               child: SegmentedButton<ThemeMode>(
                 showSelectedIcon: false,
-                segments: const <ButtonSegment<ThemeMode>>[
+                segments: <ButtonSegment<ThemeMode>>[
                   ButtonSegment<ThemeMode>(
                     value: ThemeMode.system,
-                    icon: Icon(Icons.brightness_auto),
+                    icon: const Icon(Icons.brightness_auto),
                     label: Text(AppStrings.settingsThemeSystem),
                   ),
                   ButtonSegment<ThemeMode>(
                     value: ThemeMode.light,
-                    icon: Icon(Icons.light_mode),
+                    icon: const Icon(Icons.light_mode),
                     label: Text(AppStrings.settingsThemeLight),
                   ),
                   ButtonSegment<ThemeMode>(
                     value: ThemeMode.dark,
-                    icon: Icon(Icons.dark_mode),
+                    icon: const Icon(Icons.dark_mode),
                     label: Text(AppStrings.settingsThemeDark),
                   ),
                 ],
@@ -268,6 +269,31 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 onSelectionChanged: (Set<ThemeMode> selection) => ref
                     .read(themeModeProvider.notifier)
                     .setMode(selection.first),
+              ),
+            ),
+          ),
+
+          _Section(
+            icon: Icons.translate,
+            title: AppStrings.settingsLanguage,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: <ButtonSegment<String>>[
+                  ButtonSegment<String>(
+                    value: 'es',
+                    label: Text(AppStrings.settingsLanguageSpanish),
+                  ),
+                  ButtonSegment<String>(
+                    value: 'en',
+                    label: Text(AppStrings.settingsLanguageEnglish),
+                  ),
+                ],
+                selected: <String>{locale.languageCode},
+                onSelectionChanged: (Set<String> selection) => ref
+                    .read(localeProvider.notifier)
+                    .setLanguage(selection.first),
               ),
             ),
           ),
@@ -281,10 +307,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   secondary: const Icon(Icons.warning_amber_rounded),
-                  title: const Text(AppStrings.settingsSimulateOutage),
-                  subtitle: const Text(
-                    AppStrings.settingsSimulateOutageMessage,
-                  ),
+                  title: Text(AppStrings.settingsSimulateOutage),
+                  subtitle: Text(AppStrings.settingsSimulateOutageMessage),
                   value: simulateOutage,
                   onChanged: _setSimulateOutage,
                 ),
@@ -295,7 +319,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         .read(syncServiceProvider)
                         .refreshAvailability(showVerifying: true),
                     icon: const Icon(Icons.network_check),
-                    label: const Text(AppStrings.settingsRecheck),
+                    label: Text(AppStrings.settingsRecheck),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -304,7 +328,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   child: TextButton.icon(
                     onPressed: _confirmClearCache,
                     icon: const Icon(Icons.delete_sweep_outlined),
-                    label: const Text(AppStrings.settingsClearCache),
+                    label: Text(AppStrings.settingsClearCache),
                   ),
                 ),
               ],
@@ -317,7 +341,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                const _KeyValue(
+                _KeyValue(
                   label: AppStrings.settingsVersion,
                   value: '1.0.0+1',
                 ),

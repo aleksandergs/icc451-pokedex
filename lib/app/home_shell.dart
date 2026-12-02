@@ -27,34 +27,38 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: <Widget>[
-          HeroMode(enabled: _index == 0, child: const CatalogPage()),
-          HeroMode(enabled: _index == 1, child: const FavoritesPage()),
-          HeroMode(enabled: _index == 2, child: const TriviaPage()),
-          HeroMode(enabled: _index == 3, child: const SettingsPage()),
+          // ignore: prefer_const_constructors
+          HeroMode(enabled: _index == 0, child: CatalogPage()),
+          // ignore: prefer_const_constructors
+          HeroMode(enabled: _index == 1, child: FavoritesPage()),
+          // ignore: prefer_const_constructors
+          HeroMode(enabled: _index == 2, child: TriviaPage()),
+          // ignore: prefer_const_constructors
+          HeroMode(enabled: _index == 3, child: SettingsPage()),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (int index) => setState(() => _index = index),
-        destinations: const <NavigationDestination>[
+        destinations: <NavigationDestination>[
           NavigationDestination(
-            icon: Icon(Icons.catching_pokemon_outlined),
-            selectedIcon: Icon(Icons.catching_pokemon),
+            icon: const Icon(Icons.catching_pokemon_outlined),
+            selectedIcon: const Icon(Icons.catching_pokemon),
             label: AppStrings.catalogTab,
           ),
           NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
+            icon: const Icon(Icons.favorite_border),
+            selectedIcon: const Icon(Icons.favorite),
             label: AppStrings.favoritesTab,
           ),
           NavigationDestination(
-            icon: Icon(Icons.question_mark_outlined),
-            selectedIcon: Icon(Icons.question_mark),
+            icon: const Icon(Icons.question_mark_outlined),
+            selectedIcon: const Icon(Icons.question_mark),
             label: AppStrings.triviaTab,
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
             label: AppStrings.settingsTab,
           ),
         ],

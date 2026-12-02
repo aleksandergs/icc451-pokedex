@@ -70,12 +70,24 @@ class TriviaAchievement {
   const TriviaAchievement({
     required this.code,
     required this.title,
+    required this.titleEn,
     required this.description,
+    required this.descriptionEn,
   });
 
   final String code;
   final String title;
+  final String titleEn;
   final String description;
+  final String descriptionEn;
+
+  /// Título en el idioma activo de la interfaz
+  String titleFor(String languageCode) =>
+      languageCode == 'en' ? titleEn : title;
+
+  /// Descripción en el idioma activo de la interfaz
+  String descriptionFor(String languageCode) =>
+      languageCode == 'en' ? descriptionEn : description;
 }
 
 /// Catálogo de logros y sus umbrales
@@ -100,31 +112,41 @@ class TriviaAchievements {
   static const TriviaAchievement firstGame = TriviaAchievement(
     code: firstGameCode,
     title: 'Primer paso',
+    titleEn: 'First step',
     description: 'Completa tu primera partida de trivia.',
+    descriptionEn: 'Complete your first trivia game.',
   );
 
   static const TriviaAchievement score100 = TriviaAchievement(
     code: score100Code,
     title: 'Cien puntos',
+    titleEn: 'One hundred points',
     description: 'Consigue $scoreThreshold puntos en una partida.',
+    descriptionEn: 'Score $scoreThreshold points in a single game.',
   );
 
   static const TriviaAchievement perfect = TriviaAchievement(
     code: perfectCode,
     title: 'Sin fallos',
+    titleEn: 'Flawless',
     description: 'Acierta todas las preguntas de una partida.',
+    descriptionEn: 'Answer every question of a game correctly.',
   );
 
   static const TriviaAchievement fiveGames = TriviaAchievement(
     code: fiveGamesCode,
     title: 'Constancia',
+    titleEn: 'Regular player',
     description: 'Juega $gamesThreshold partidas.',
+    descriptionEn: 'Play $gamesThreshold games.',
   );
 
   static const TriviaAchievement streak10 = TriviaAchievement(
     code: streak10Code,
     title: 'En racha',
+    titleEn: 'On a roll',
     description: 'Acierta $streakThreshold preguntas seguidas.',
+    descriptionEn: 'Answer $streakThreshold questions in a row.',
   );
 
   static const List<TriviaAchievement> all = <TriviaAchievement>[

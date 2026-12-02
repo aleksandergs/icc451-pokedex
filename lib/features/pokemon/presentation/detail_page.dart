@@ -136,7 +136,7 @@ class _DetailPageState extends ConsumerState<DetailPage> {
         appBar: AppBar(),
         body: summaryAsync.isLoading
             ? const Center(child: CircularProgressIndicator())
-            : const EmptyState(
+            : EmptyState(
                 icon: Icons.cloud_off_outlined,
                 title: AppStrings.noResultsTitle,
                 message: AppStrings.detailNotLocal,
@@ -418,7 +418,7 @@ class _DownloadNotice extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: onRetry,
                   icon: const Icon(Icons.refresh),
-                  label: const Text(AppStrings.retry),
+                  label: Text(AppStrings.retry),
                 ),
               ),
           ],

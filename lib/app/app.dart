@@ -47,8 +47,11 @@ class PokedexApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: currTheme,
       locale: locale,
-      supportedLocales: <Locale>[locale],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: AppStrings.supportedLocales,
+      localizationsDelegates: <LocalizationsDelegate<Object?>>[
+        AppStrings.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
 
       /// El indicador de conectividad se inserta en "builder" para que este siempre presente
       builder: (BuildContext context, Widget? child) {
@@ -80,7 +83,8 @@ class PokedexApp extends ConsumerWidget {
           ],
         );
       },
-      home: const HomeShell(),
+      // ignore: prefer_const_constructors
+      home: HomeShell(),
     );
   }
 }

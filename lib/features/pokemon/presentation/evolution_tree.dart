@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/localization/strings.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/pokemon_artwork.dart';
 import '../domain/pokemon.dart';
@@ -131,7 +132,7 @@ class _Branch extends StatelessWidget {
                 ),
                 if (isCurrent)
                   Semantics(
-                    label: 'Forma mostrada',
+                    label: AppStrings.evoCurrentForm,
                     child: Icon(
                       Icons.check_circle,
                       size: 18,
@@ -192,21 +193,21 @@ String _requirementLabel(EvolutionRequirement? requirement) {
   if (requirement == null) return '';
 
   final List<String> parts = <String>[
-    if (requirement.minLevel != null) 'Nv. ${requirement.minLevel}',
+    if (requirement.minLevel != null) AppStrings.evoLevel(requirement.minLevel!),
     if (requirement.item != null && requirement.item!.isNotEmpty)
       _humanize(requirement.item!),
     if (requirement.heldItem != null && requirement.heldItem!.isNotEmpty)
-      'Con ${_humanize(requirement.heldItem!)}',
+      AppStrings.evoHeldItem(_humanize(requirement.heldItem!)),
     if (requirement.minHappiness != null)
-      'Felicidad ${requirement.minHappiness}',
+      AppStrings.evoHappiness(requirement.minHappiness!),
     if (requirement.timeOfDay != null && requirement.timeOfDay!.isNotEmpty)
-      requirement.timeOfDay == 'day' ? 'De día' : 'De noche',
-    if (requirement.needsRain) 'Con lluvia',
-    if (requirement.upsideDown) 'Consola invertida',
+      AppStrings.evoTimeOfDay(requirement.timeOfDay!),
+    if (requirement.needsRain) AppStrings.evoRain,
+    if (requirement.upsideDown) AppStrings.evoUpsideDown,
     if (requirement.location != null && requirement.location!.isNotEmpty)
       _humanize(requirement.location!),
     if (requirement.knownMove != null && requirement.knownMove!.isNotEmpty)
-      'Con ${_humanize(requirement.knownMove!)}',
+      AppStrings.evoKnownMove(_humanize(requirement.knownMove!)),
   ];
 
   /// Solo se nombra el disparador cuando no hay ningún detalle que mostrar

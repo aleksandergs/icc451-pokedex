@@ -99,7 +99,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Row(children: [Text(AppStrings.appTitle)]),
+        title: Row(children: <Widget>[Text(AppStrings.appTitle)]),
         actions: <Widget>[
           /// Boton de filtros
           IconButton(
@@ -302,7 +302,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                 ? ref.read(catalogProvider.notifier).refresh()
                 : ref.read(catalogProvider.notifier).retryLoadMore(),
             icon: const Icon(Icons.refresh),
-            label: const Text(AppStrings.retry),
+            label: Text(AppStrings.retry),
           ),
         ],
       );
@@ -320,14 +320,14 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
         ],
       );
     } else if (!state.hasMore) {
-      content = const Text(AppStrings.endOfCatalog);
+      content = Text(AppStrings.endOfCatalog);
     } else {
       /// Botón manual: el scroll infinito se dispara 400 px antes del final,
       /// pero con filtros puede quedar una lista corta sin scroll que lo active.
       content = OutlinedButton.icon(
         onPressed: () => ref.read(catalogProvider.notifier).loadMore(),
         icon: const Icon(Icons.expand_more),
-        label: const Text(AppStrings.loadMore),
+        label: Text(AppStrings.loadMore),
       );
     }
 
@@ -343,7 +343,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                   ? null
                   : () => ref.read(catalogProvider.notifier).downloadCatalog(),
               icon: const Icon(Icons.cloud_download_outlined),
-              label: const Text(AppStrings.downloadAll),
+              label: Text(AppStrings.downloadAll),
             ),
           ],
         ],
