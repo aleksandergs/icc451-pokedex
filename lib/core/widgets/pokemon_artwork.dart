@@ -7,12 +7,19 @@ import '../../app/localization/strings.dart';
 import '../network/pokeapi_urls.dart';
 
 /// Imagen de un Pokemon con cache en disco y recurso de respaldo.
-/// La cadena de respaldo es artwork oficial -> sprite -> icono de imagen no disponible
+/// La cadena de respaldo es artwork oficial -> sprite -> icono de imagen no disponible.
+/// Con [shiny] se intenta primero el artwork shiny y se degrada al normal
 class PokemonArtwork extends StatefulWidget {
-  const PokemonArtwork({required this.pokemonId, this.size, super.key});
+  const PokemonArtwork({
+    required this.pokemonId,
+    this.size,
+    this.shiny = false,
+    super.key,
+  });
 
   final int pokemonId;
   final double? size;
+  final bool shiny;
 
   @override
   State<PokemonArtwork> createState() => _PokemonArtworkState();
@@ -30,13 +37,15 @@ class _PokemonArtworkState extends State<PokemonArtwork> {
   @override
   void didUpdateWidget(PokemonArtwork oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.pokemonId != widget.pokemonId) {
+    if (oldWidget.pokemonId != widget.pokemonId ||
+        oldWidget.shiny != widget.shiny) {
       _future = _resolve();
     }
   }
 
   Future<String?> _resolve() async {
     final List<String> urls = <String>[
+      if (widget.shiny) PokeApiUrls.artworkShiny(widget.pokemonId),
       PokeApiUrls.artwork(widget.pokemonId),
       PokeApiUrls.sprite(widget.pokemonId),
     ];

@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icc451_pokedex/features/pokemon/presentation/filters_sheet.dart';
@@ -13,6 +14,7 @@ import '../../settings/presentation/app_bar_actions.dart';
 import '../domain/catalog_filter.dart';
 import '../domain/pokemon.dart';
 import 'catalog_notifier.dart';
+import 'detail_page.dart';
 import 'pokemon_card.dart';
 
 class CatalogPage extends ConsumerStatefulWidget {
@@ -257,10 +259,17 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
                     itemCount: items.length,
                     itemBuilder: (BuildContext context, int index) {
                       final PokemonSummary pokemon = items[index];
+                      final String heroTag = 'catalog-${pokemon.id}';
                       return PokemonCard(
                         key: ValueKey<int>(pokemon.id),
                         pokemon: pokemon,
                         viewMode: viewMode,
+                        heroTag: heroTag,
+                        onTap: () => DetailPage.open(
+                          context,
+                          pokemon: pokemon,
+                          heroTag: heroTag,
+                        ),
                       );
                     },
                   ),

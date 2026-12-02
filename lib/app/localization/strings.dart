@@ -94,4 +94,70 @@ abstract final class AppStrings {
       'Funciona sin conexión.';
 
   static const String imageUnavailable = 'Imagen no disponible';
+
+  static const String detailStats = 'Estadísticas';
+  static const String detailAbilities = 'Habilidades';
+  static const String detailMatchups = 'Eficacia de tipos';
+  static const String detailMetadata = 'Datos';
+  static const String detailEvolution = 'Línea evolutiva';
+  static const String detailMoves = 'Movimientos';
+  static const String detailForms = 'Formas';
+  static const String detailFormDefault = 'Forma base';
+  static const String detailDescription = 'Descripción';
+
+  static const String detailTotal = 'Total';
+  static const String detailHiddenAbility = 'Oculta';
+  static const String detailShiny = 'Ver variante shiny';
+  static const String detailNormalArtwork = 'Ver arte normal';
+
+  static const String detailWeakTo = 'Débil contra';
+  static const String detailResists = 'Resiste';
+  static const String detailNoMatchups =
+      'La tabla de eficacia se descarga junto con el detalle';
+
+  static const String detailHeight = 'Altura';
+  static const String detailWeight = 'Peso';
+  static const String detailHabitat = 'Hábitat';
+  static const String detailEggGroups = 'Grupos de huevo';
+  static const String detailGenus = 'Categoría';
+  static const String detailGames = 'Movimientos de';
+
+  static const String detailNotSynced = 'Detalle sin descargar';
+  static const String detailNotSyncedMessage =
+      'Con conexión se descargan las habilidades, la eficacia, los movimientos '
+      'y la línea evolutiva. Los datos básicos ya están guardados y se ven sin red.';
+  static const String detailNotLocal =
+      'Este Pokémon no está descargado localmente';
+
+  static const String detailMovesEmpty = 'Sin movimientos para este método';
+  static const String detailLevel = 'Nv.';
+  static const String detailPower = 'Potencia';
+  static const String detailPp = 'PP';
+  static const String detailAccuracy = 'Precisión';
+  static const String detailValueNone = '—';
+
+  static const String moveMethodLevelUp = 'Por nivel';
+  static const String moveMethodMachine = 'MT/MO';
+  static const String moveMethodTutor = 'Tutor';
+  static const String moveMethodEgg = 'Huevo';
+  static const String moveMethodOther = 'Otros';
+
+  static String moveMethodLabel(String method) => switch (method) {
+    'level-up' => moveMethodLevelUp,
+    'machine' => moveMethodMachine,
+    'tutor' => moveMethodTutor,
+    'egg' => moveMethodEgg,
+    _ => moveMethodOther,
+  };
+
+  /// Nombre legible de las seis estadísticas base
+  static String statLabel(String key) => switch (key) {
+    'hp' => 'PS',
+    'attack' => 'Ataque',
+    'defense' => 'Defensa',
+    'special-attack' => 'Ataque Esp.',
+    'special-defense' => 'Defensa Esp.',
+    'speed' => 'Velocidad',
+    _ => key,
+  };
 }

@@ -16,12 +16,19 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
 
-  static const List<Widget> _pages = <Widget>[CatalogPage(), FavoritesPage()];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _index, children: _pages),
+      /// `IndexedStack` conserva el scroll y la ventana del catálogo al cambiar de pestaña,
+      /// pero mantiene las dos pantallas en el mismo árbol: sin `HeroMode` habría dos héroes
+      /// con la misma etiqueta y Flutter lanzaría "multiple heroes that share the same tag"
+      body: IndexedStack(
+        index: _index,
+        children: <Widget>[
+          HeroMode(enabled: _index == 0, child: const CatalogPage()),
+          HeroMode(enabled: _index == 1, child: const FavoritesPage()),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (int index) => setState(() => _index = index),

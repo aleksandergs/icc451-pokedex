@@ -5,6 +5,7 @@ import '../../../app/localization/strings.dart';
 import '../../../app/providers.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../pokemon/domain/pokemon.dart';
+import '../../pokemon/presentation/detail_page.dart';
 import '../../pokemon/presentation/pokemon_card.dart';
 import '../../settings/domain/view_mode.dart';
 import '../../settings/presentation/app_bar_actions.dart';
@@ -81,10 +82,14 @@ class _FavoritesGrid extends StatelessWidget {
           itemCount: items.length,
           itemBuilder: (BuildContext context, int index) {
             final PokemonSummary pokemon = items[index];
+            final String heroTag = 'favorite-${pokemon.id}';
             return PokemonCard(
               key: ValueKey<int>(pokemon.id),
               pokemon: pokemon,
               viewMode: viewMode,
+              heroTag: heroTag,
+              onTap: () =>
+                  DetailPage.open(context, pokemon: pokemon, heroTag: heroTag),
             );
           },
         );
