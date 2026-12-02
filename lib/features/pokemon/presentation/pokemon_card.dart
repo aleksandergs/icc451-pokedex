@@ -1,24 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../app/localization/strings.dart';
+import '../../../../app/providers.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/pokemon_artwork.dart';
 import '../../settings/domain/view_mode.dart';
 import '../domain/pokemon.dart';
 
 /// Tarjeta del pokemon con su numero, imagen, nombre y tipos.
-class PokemonCard extends StatelessWidget {
+class PokemonCard extends ConsumerWidget {
   const PokemonCard({required this.pokemon, required this.viewMode, super.key});
 
   final PokemonSummary pokemon;
   final ViewMode viewMode;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final ThemeData theme = Theme.of(context);
-    return (viewMode == ViewMode.grid) ? buildGrid(theme) : buildList(theme);
+
+    /// Mientras el stream no emitió se usa el valor que vino de la consulta (el
+    /// catálogo ya hace `LEFT JOIN favorite`) para no parpadear
+    final Set<int>? ids = ref.watch(favoriteIdsProvider).value;
+    final bool isFavorite = ids?.contains(pokemon.id) ?? pokemon.isFavorite;
+
+    return (viewMode == ViewMode.grid)
+        ? buildGrid(theme, isFavorite)
+        : buildList(theme, isFavorite);
   }
 
-  Widget buildGrid(ThemeData theme) {
+  Widget buildGrid(ThemeData theme, bool isFavorite) {
     return Semantics(
       container: true,
       label: '${pokemon.formattedDex} ${pokemon.localizedName("es")}',
@@ -67,9 +78,10 @@ class PokemonCard extends StatelessWidget {
             Positioned(
               top: 0,
               right: 0,
-              child: IconButton(
-                onPressed: () {},
-                icon: const Icon(Icons.favorite_border_outlined),
+              child: FavoriteButton(
+                pokemonId: pokemon.id,
+                isFavorite: isFavorite,
+                dense: true,
               ),
             ),
           ],
@@ -78,7 +90,7 @@ class PokemonCard extends StatelessWidget {
     );
   }
 
-  Widget buildList(ThemeData theme) {
+  Widget buildList(ThemeData theme, bool isFavorite) {
     return Semantics(
       container: true,
       label: '${pokemon.formattedDex} ${pokemon.localizedName("es")}',
@@ -122,12 +134,52 @@ class PokemonCard extends StatelessWidget {
                   ],
                 ),
               ),
-              IconButton(
-                onPressed: () => {},
-                icon: const Icon(Icons.favorite_border_outlined),
-              ),
+              FavoriteButton(pokemonId: pokemon.id, isFavorite: isFavorite),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Corazón que alterna el favorito con una microinteracción
+class FavoriteButton extends ConsumerWidget {
+  const FavoriteButton({
+    required this.pokemonId,
+    required this.isFavorite,
+    this.dense = false,
+    super.key,
+  });
+
+  final int pokemonId;
+  final bool isFavorite;
+  final bool dense;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String label = isFavorite
+        ? AppStrings.removeFavorite
+        : AppStrings.addFavorite;
+
+    return IconButton(
+      tooltip: label,
+      iconSize: dense ? 20 : 24,
+      onPressed: () async {
+        try {
+          await ref.read(favoritesRepositoryProvider).toggle(pokemonId);
+        } on Object catch (error) {
+          debugPrint('[Pokedex][favoritos] $error');
+        }
+      },
+      icon: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        transitionBuilder: (Widget child, Animation<double> animation) =>
+            ScaleTransition(scale: animation, child: child),
+        child: Icon(
+          isFavorite ? Icons.favorite : Icons.favorite_border,
+          key: ValueKey<bool>(isFavorite),
+          color: isFavorite ? Theme.of(context).colorScheme.error : null,
         ),
       ),
     );

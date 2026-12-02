@@ -15,6 +15,8 @@ import '../features/pokemon/domain/catalog_filter.dart';
 import '../features/pokemon/domain/filter_options.dart';
 import '../features/pokemon/domain/pokemon.dart';
 import '../features/pokemon/domain/pokemon_repository.dart';
+import '../features/favorites/data/favorites_repository_impl.dart';
+import '../features/favorites/domain/favorites_repository.dart';
 import '../features/settings/data/preferences_store.dart';
 import '../features/settings/domain/view_mode.dart';
 
@@ -26,6 +28,7 @@ class AppDependencies {
     required this.monitor,
     required this.syncService,
     required this.pokemonRepository,
+    required this.favoritesRepository,
     required this.preferences,
   });
 
@@ -34,6 +37,7 @@ class AppDependencies {
   final ConnectivityMonitor monitor;
   final SyncService syncService;
   final PokemonRepository pokemonRepository;
+  final FavoritesRepository favoritesRepository;
   final PreferencesStore preferences;
 
   static Future<AppDependencies> create() async {
@@ -42,17 +46,35 @@ class AppDependencies {
 
     final GraphQlClient client = GraphQlClient(
       endpoint: Uri.parse('https://graphql.pokeapi.co/v1beta2'),
+
+      /// Mecanismo documentado de PA-08: con red activa, toda consulta falla
+      /// como si la API no respondiera. Lo activa el interruptor de depuración.
+      simulateOutage: () => preferences.simulateOutage,
     );
 
+    final PokemonLocalDataSource local = PokemonLocalDataSource(database);
+
     final PokemonRepository pokemonRepository = PokemonRepositoryImpl(
-      local: PokemonLocalDataSource(database),
+      local: local,
       remote: PokemonRemoteDataSource(client),
       database: database,
       client: client,
     );
 
+    final FavoritesRepository favoritesRepository = FavoritesRepositoryImpl(
+      database: database,
+      local: local,
+    );
+
     final ConnectivityMonitor monitor = ConnectivityMonitor();
-    final SyncService syncService = SyncService(monitor: monitor);
+    final SyncService syncService = SyncService(
+      monitor: monitor,
+      client: client,
+
+      /// el coordinador programa la comprobación de integridad al
+      /// arrancar y cada minuto, sin que la UI tenga que recordarlo.
+      integrityCheck: () => pokemonRepository.verifyIntegrity(),
+    );
 
     return AppDependencies(
       database: database,
@@ -60,11 +82,13 @@ class AppDependencies {
       monitor: monitor,
       syncService: syncService,
       pokemonRepository: pokemonRepository,
+      favoritesRepository: favoritesRepository,
       preferences: preferences,
     );
   }
 
   Future<void> dispose() async {
+    await syncService.dispose();
     client.dispose();
     await database.close();
   }
@@ -137,8 +161,23 @@ class CatalogViewNotifier extends StateNotifier<ViewMode> {
 }
 
 /// Interruptor de simulación de indisponibilidad de la API
-final StateProvider<bool> simulateOutageProvider = StateProvider<bool>(
-  (Ref ref) => ref.watch(preferencesProvider).simulateOutage,
+class SimulateOutageNotifier extends StateNotifier<bool> {
+  SimulateOutageNotifier(this._preferences)
+    : super(_preferences.simulateOutage);
+
+  final PreferencesStore _preferences;
+
+  Future<void> toggle() => setEnabled(!state);
+
+  Future<void> setEnabled(bool enabled) async {
+    await _preferences.setSimulateOutage(enabled);
+    state = enabled;
+  }
+}
+
+final StateNotifierProvider<SimulateOutageNotifier, bool>
+simulateOutageProvider = StateNotifierProvider<SimulateOutageNotifier, bool>(
+  (Ref ref) => SimulateOutageNotifier(ref.watch(preferencesProvider)),
 );
 
 final StateNotifierProvider<CatalogViewNotifier, ViewMode> catalogViewProvider =
@@ -192,4 +231,19 @@ final StreamProviderFamily<PokemonSummary?, int> summaryProvider =
     StreamProvider.autoDispose.family<PokemonSummary?, int>(
       (Ref ref, int id) =>
           ref.watch(pokemonRepositoryProvider).watchSummary(id),
+    );
+
+final Provider<FavoritesRepository> favoritesRepositoryProvider =
+    Provider<FavoritesRepository>(
+      (Ref ref) => ref.watch(appDependenciesProvider).favoritesRepository,
+    );
+
+final StreamProvider<Set<int>> favoriteIdsProvider = StreamProvider<Set<int>>(
+  (Ref ref) => ref.watch(favoritesRepositoryProvider).watchFavoriteIds(),
+);
+
+/// Favoritos con los datos del Pokémon, para la pantalla dedicada
+final StreamProvider<List<PokemonSummary>> favoritesProvider =
+    StreamProvider<List<PokemonSummary>>(
+      (Ref ref) => ref.watch(favoritesRepositoryProvider).watchFavorites(),
     );

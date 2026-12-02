@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/errors/failure.dart';
+import '../../../core/sync/sync_service.dart';
 import '../domain/catalog_filter.dart';
 import '../domain/pokemon.dart';
 import '../domain/pokemon_repository.dart';
@@ -79,6 +80,9 @@ class CatalogState {
 class CatalogNotifier extends AsyncNotifier<CatalogState> {
   PokemonRepository get _repository => ref.read(pokemonRepositoryProvider);
 
+  /// Servicio que expone la actividad de sincronización al indicador global
+  SyncService get _sync => ref.read(syncServiceProvider);
+
   /// Filtro con el que se está cargando la ventana.
   CatalogFilter _filter = const CatalogFilter();
 
@@ -88,8 +92,10 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
   /// Generación actual de carga; invalida respuestas de operaciones viejas.
   int _generation = 0;
 
-  /// Si aún no conocemos la conectividad, se intenta la red.
-  bool get _allowRemote => ref.read(syncStateProvider).value?.isOnline ?? true;
+  /// Si el servicio se considera alcanzable (o aún no se sabe). Con la API
+  /// caída o sin red no se intentan peticiones remotas
+  bool get _allowRemote =>
+      ref.read(syncStateProvider).value?.canAttemptRemote ?? true;
 
   /// Pide una página al repositorio. Siempre lee de la base local; si hay red,
   /// el repositorio aprovecha para indexar un lote más del catálogo.
@@ -103,6 +109,16 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     limit: limit,
     allowRemote: allowRemote ?? _allowRemote,
     languageCode: _languageCode,
+  );
+
+  /// Igual que [_loadPage] pero avisando al indicador global de que hay
+  /// sincronización en curso
+  Future<CatalogPageResult> _trackedPage({
+    required int offset,
+    required int limit,
+    bool? allowRemote,
+  }) => _sync.track(
+    () => _loadPage(offset: offset, limit: limit, allowRemote: allowRemote),
   );
 
   CatalogState _stateFromPage(
@@ -131,7 +147,7 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     _languageCode = ref.watch(localeProvider).languageCode;
     _generation++;
 
-    final CatalogPageResult page = await _loadPage(
+    final CatalogPageResult page = await _trackedPage(
       offset: 0,
       limit: catalogPageSize,
     );
@@ -157,21 +173,21 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     );
 
     AppFailure? failure;
-    if (_allowRemote && current.items.isNotEmpty) {
-      try {
-        await _repository.verifyIntegrity(
-          pokemonIds: current.items.map((PokemonSummary p) => p.id),
-        );
-      } on AppFailure catch (error) {
-        failure = error;
-      } on Object catch (error) {
-        failure = AppFailure(FailureType.unknown, message: '$error');
-      }
-      if (generation != _generation) return;
-    }
-
     try {
-      final CatalogPageResult page = await _loadPage(offset: 0, limit: window);
+      final CatalogPageResult page = await _sync.track(() async {
+        if (_allowRemote && current.items.isNotEmpty) {
+          try {
+            await _repository.verifyIntegrity(
+              pokemonIds: current.items.map((PokemonSummary p) => p.id),
+            );
+          } on Object catch (error) {
+            failure = error is AppFailure
+                ? error
+                : AppFailure(FailureType.unknown, message: '$error');
+          }
+        }
+        return _loadPage(offset: 0, limit: window);
+      });
       if (generation != _generation) return;
       state = AsyncData<CatalogState>(
         _stateFromPage(
@@ -213,7 +229,10 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     );
 
     try {
-      final CatalogPageResult page = await _loadPage(offset: 0, limit: window);
+      final CatalogPageResult page = await _trackedPage(
+        offset: 0,
+        limit: window,
+      );
       if (generation != _generation) return;
       state = AsyncData<CatalogState>(_stateFromPage(page, consumed: window));
     } on AppFailure catch (failure) {
@@ -264,22 +283,24 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     );
 
     try {
-      while (true) {
-        final int rows = await _repository.syncCatalogIndex(batches: 1);
-        if (generation != _generation) return;
+      await _sync.track(() async {
+        while (true) {
+          final int rows = await _repository.syncCatalogIndex(batches: 1);
+          if (generation != _generation) return;
 
-        final CatalogPageResult page = await _loadPage(
-          offset: 0,
-          limit: window,
-          allowRemote: false,
-        );
-        if (generation != _generation) return;
+          final CatalogPageResult page = await _loadPage(
+            offset: 0,
+            limit: window,
+            allowRemote: false,
+          );
+          if (generation != _generation) return;
 
-        state = AsyncData<CatalogState>(
-          _stateFromPage(page, consumed: window, downloading: rows > 0),
-        );
-        if (rows == 0) break;
-      }
+          state = AsyncData<CatalogState>(
+            _stateFromPage(page, consumed: window, downloading: rows > 0),
+          );
+          if (rows == 0) break;
+        }
+      });
     } on AppFailure catch (failure) {
       if (generation != _generation) return;
       state = AsyncData<CatalogState>(

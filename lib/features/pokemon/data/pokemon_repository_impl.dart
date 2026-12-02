@@ -58,6 +58,10 @@ class PokemonRepositoryImpl implements PokemonRepository {
   /// en memoria para no volver a leerla en cada página y se expone en la cobertura
   int? _lastSyncMillis;
 
+  /// Sincronización del índice en curso. Pulsar "sincronizar" varias veces (o el sondeo mientras
+  ///  la descarga completa corre) devuelve la misma operación en lugar de lanzar descargas solapadas
+  Future<int>? _runningIndexSync;
+
   @override
   Stream<PokemonSummary?> watchSummary(int pokemonId) async* {
     yield await local.summaryOf(pokemonId);
@@ -264,14 +268,23 @@ class PokemonRepositoryImpl implements PokemonRepository {
   }
 
   @override
-  Future<int> syncCatalogIndex({int batches = 1}) async {
+  Future<int> syncCatalogIndex({int batches = 1}) {
+    final Future<int>? running = _runningIndexSync;
+    if (running != null) return running;
+
+    final Future<int> task = _runIndexSync(batches);
+    _runningIndexSync = task.whenComplete(() => _runningIndexSync = null);
+    return _runningIndexSync!;
+  }
+
+  Future<int> _runIndexSync(int batches) async {
     await _ensureSession();
 
     /// Un pedido explícito de sincronización vuelve a intentar el total remoto aunque haya fallado antes
     _remoteTotalFailed = false;
 
     /// Se pide explícitamente porque con el índice ya completo no se descarga
-    /// ningún lote y el indicador necesita el total para decir «x de n».
+    /// ningún lote y el indicador necesita el total para decir "x de n"
     await _remoteTotal();
 
     int rows = 0;
@@ -291,7 +304,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
   }
 
   /// Restaura el estado de ingesta guardado en `sync_state`: tras reiniciar la
-  /// app se sigue bajando desde donde quedó en vez de re-descargar todo.
+  /// app se sigue bajando desde donde quedó en vez de re-descargar todo
   Future<void> _ensureSession() async {
     if (_sessionLoaded) return;
     final SyncStateData? row = await local.syncState(catalogResource);

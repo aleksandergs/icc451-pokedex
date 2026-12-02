@@ -23,9 +23,10 @@ class FiltersSheet extends ConsumerWidget {
     final String language = Localizations.localeOf(context).languageCode;
     final CatalogFilter filter = ref.watch(catalogFilterProvider);
 
-    /// Si no hay red, un filtro sin coincidencias locales no puede devolver
-    /// nada: se deshabilita en vez de dejar al usuario en un vacío sin salida
-    final bool isOnline = ref.watch(syncStateProvider).value?.isOnline ?? true;
+    /// Con el servicio caído o sin red, un filtro sin coincidencias locales no
+    /// puede devolver nada: se deshabilita en vez de dejar al usuario en un vacío sin salida
+    final bool canReach =
+        ref.watch(syncStateProvider).value?.canAttemptRemote ?? true;
 
     final List<PokeTypeOption> types =
         ref.watch(availableTypesProvider).value ?? const <PokeTypeOption>[];
@@ -91,7 +92,7 @@ class FiltersSheet extends ConsumerWidget {
               children: types
                   .map((PokeTypeOption option) {
                     final String name = option.type.name;
-                    final bool enabled = isOnline || option.hasLocalMatches;
+                    final bool enabled = canReach || option.hasLocalMatches;
                     final bool selected = filter.types.contains(name);
                     return FilterChip(
                       selectedColor: TypeColors.of(name)
@@ -122,7 +123,7 @@ class FiltersSheet extends ConsumerWidget {
               runSpacing: 8,
               children: generations
                   .map((GenerationOption option) {
-                    final bool enabled = isOnline || option.hasLocalMatches;
+                    final bool enabled = canReach || option.hasLocalMatches;
                     return FilterChip(
                       label: Text(
                         '${AppStrings.generation} ${option.generation}',

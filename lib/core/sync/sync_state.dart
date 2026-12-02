@@ -1,12 +1,51 @@
-enum ConnectionStatus { online, offline }
+library;
 
+enum ServiceStatus { verifying, online, offline, unavailable }
+
+enum SyncActivity { idle, syncing, failed }
+
+/// Estado observable que alimenta el indicador global
 class SyncState {
-  const SyncState({this.connection = ConnectionStatus.offline});
+  const SyncState({
+    this.service = ServiceStatus.verifying,
+    this.activity = SyncActivity.idle,
+    this.lastCheckedAt,
+  });
 
-  final ConnectionStatus connection;
+  /// Disponibilidad del servicio remoto
+  final ServiceStatus service;
 
-  bool get isOnline => connection == ConnectionStatus.online;
+  /// Actividad de sincronización en curso
+  final SyncActivity activity;
 
-  SyncState copyWith({ConnectionStatus? connection}) =>
-      SyncState(connection: connection ?? this.connection);
+  /// Momento de la última comprobación de salud
+  final DateTime? lastCheckedAt;
+
+  bool get isVerifying => service == ServiceStatus.verifying;
+
+  /// La API respondió: los datos remotos se consideran accesibles
+  bool get isOnline => service == ServiceStatus.online;
+
+  bool get isOffline => service == ServiceStatus.offline;
+
+  /// Hay red pero la API no responde
+  bool get isUnavailable => service == ServiceStatus.unavailable;
+
+  bool get isSyncing => activity == SyncActivity.syncing;
+
+  /// La última sincronización falló (se muestra en el indicador como aviso)
+  bool get hasSyncError => activity == SyncActivity.failed;
+
+  /// Si merece la pena intentar una petición remota.
+  bool get canAttemptRemote => isOnline || isVerifying;
+
+  SyncState copyWith({
+    ServiceStatus? service,
+    SyncActivity? activity,
+    DateTime? lastCheckedAt,
+  }) => SyncState(
+    service: service ?? this.service,
+    activity: activity ?? this.activity,
+    lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
+  );
 }

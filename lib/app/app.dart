@@ -5,10 +5,11 @@ import 'package:icc451_pokedex/app/providers.dart';
 
 import 'localization/strings.dart';
 import 'theme/theme.dart';
+import 'home_shell.dart';
+import '../core/sync/sync_state.dart';
 import '../core/widgets/connectivity_indicator.dart';
 import '../features/pokemon/domain/pokemon_repository.dart';
 import '../features/pokemon/presentation/catalog_notifier.dart';
-import '../features/pokemon/presentation/catalog_page.dart';
 
 /// App principal
 class PokedexApp extends ConsumerWidget {
@@ -58,12 +59,13 @@ class PokedexApp extends ConsumerWidget {
                 final CatalogCoverage coverage =
                     ref.watch(catalogProvider).value?.coverage ??
                     const CatalogCoverage(local: 0);
-                final bool isOnline =
-                    ref.watch(syncStateProvider).value?.isOnline ?? false;
+                final SyncState? sync = ref.watch(syncStateProvider).value;
+                final bool showTotal = sync == null || sync.canAttemptRemote;
+
                 return SafeArea(
                   bottom: false,
                   child: ConnectivityIndicator(
-                    coverage: _coverageLabel(coverage, isOnline: isOnline),
+                    coverage: _coverageLabel(coverage, isOnline: showTotal),
                   ),
                 );
               },
@@ -78,7 +80,7 @@ class PokedexApp extends ConsumerWidget {
           ],
         );
       },
-      home: const CatalogPage(),
+      home: const HomeShell(),
     );
   }
 }

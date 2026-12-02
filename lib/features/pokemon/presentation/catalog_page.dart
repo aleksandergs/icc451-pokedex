@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icc451_pokedex/features/pokemon/presentation/filters_sheet.dart';
@@ -10,6 +9,7 @@ import '../../../core/errors/failure.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../settings/domain/view_mode.dart';
+import '../../settings/presentation/app_bar_actions.dart';
 import '../domain/catalog_filter.dart';
 import '../domain/pokemon.dart';
 import 'catalog_notifier.dart';
@@ -78,9 +78,13 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
       AsyncValue<SyncState>? previous,
       AsyncValue<SyncState> next,
     ) {
-      final bool? wasOnline = previous?.value?.isOnline;
-      final bool isOnline = next.value?.isOnline ?? false;
-      if (wasOnline == false && isOnline) {
+      /// Se reanuda al confirmarse el servicio, no solo al volver la red
+      /// tanto `offline` como `unavailable` reintentan.
+      final ServiceStatus? was = previous?.value?.service;
+      final ServiceStatus now = next.value?.service ?? ServiceStatus.verifying;
+      if (was != null &&
+          was != ServiceStatus.online &&
+          now == ServiceStatus.online) {
         ref.read(catalogProvider.notifier).onReconnected();
       }
     });
@@ -88,11 +92,8 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
     final AsyncValue<CatalogState> catalog = ref.watch(catalogProvider);
     final CatalogState catalogState = catalog.value ?? const CatalogState();
 
-    /// El brillo real resuelve también el caso `ThemeMode.system`.
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final ViewMode viewMode = ref.watch(catalogViewProvider);
     final CatalogFilter filter = ref.watch(catalogFilterProvider);
-    final bool isGrid = viewMode == ViewMode.grid;
 
     return Scaffold(
       appBar: AppBar(
@@ -108,12 +109,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
             ),
           ),
 
-          /// Boton de view (grid/list)
-          IconButton(
-            tooltip: isGrid ? AppStrings.gridView : AppStrings.listView,
-            onPressed: () => ref.read(catalogViewProvider.notifier).toggle(),
-            icon: Icon(isGrid ? Icons.grid_view : Icons.list),
-          ),
+          const ViewModeButton(),
 
           /// Borra la cache local para probar la descarga remota -> local.
           IconButton(
@@ -122,14 +118,7 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
             icon: const Icon(Icons.delete_sweep_outlined),
           ),
 
-          /// Boton de light/dark mode
-          IconButton(
-            tooltip: isDark ? AppStrings.darkMode : AppStrings.lightMode,
-            onPressed: () => ref
-                .read(themeModeProvider.notifier)
-                .setMode(isDark ? ThemeMode.light : ThemeMode.dark),
-            icon: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
-          ),
+          const ThemeModeButton(),
 
           /// Boton de actualizacion de la primera pagina
           IconButton(
@@ -286,11 +275,12 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
   }
 
   Widget _buildFooter(WidgetRef ref, CatalogState state) {
-    /// Descargar el catálogo completo solo tiene sentido si falta algo, hay red
-    /// y no hay otra sincronización en curso
-    final bool isOnline = ref.watch(syncStateProvider).value?.isOnline ?? true;
+    /// Descargar el catálogo completo solo tiene sentido si falta algo, el
+    /// servicio responde y no hay otra sincronización en curso.
+    final bool canReach =
+        ref.watch(syncStateProvider).value?.canAttemptRemote ?? true;
     final bool canDownloadFull =
-        state.isPartial && isOnline && !state.loadingMore;
+        state.isPartial && canReach && !state.loadingMore;
 
     final Widget content;
     if (state.loadingMore) {

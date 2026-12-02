@@ -4,7 +4,14 @@ abstract final class AppStrings {
 
   static const String online = 'En línea';
   static const String offline = 'Sin conexión';
+
+  static const String serviceUnavailable = 'Servicio no disponible';
   static const String checking = 'Comprobando conexión…';
+
+  static const String syncing = 'Sincronizando…';
+  static const String syncFailed = 'Última sincronización incompleta';
+
+  static const String simulateOutage = 'Simular caída del servicio';
 
   static const String refresh = 'Actualizar';
   static const String emptyCatalogTitle = 'Aún no hay Pokémon';
@@ -76,6 +83,15 @@ abstract final class AppStrings {
   }
 
   static const String downloadAll = 'Descargar catálogo completo';
+
+  static const String favoritesTab = 'Favoritos';
+  static const String catalogTab = 'Pokédex';
+  static const String addFavorite = 'Agregar a favoritos';
+  static const String removeFavorite = 'Quitar de favoritos';
+  static const String favoritesEmptyTitle = 'Todavía no hay favoritos';
+  static const String favoritesEmptyMessage =
+      'Toca el corazón de un Pokémon en el catálogo para guardarlo aquí. '
+      'Funciona sin conexión.';
 
   static const String imageUnavailable = 'Imagen no disponible';
 }
