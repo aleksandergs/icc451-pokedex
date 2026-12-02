@@ -2516,6 +2516,10 @@ class SyncStateData extends DataClass implements Insertable<SyncStateData> {
   final String resource;
   final int? lastSyncedAt;
   final String? status;
+
+  /// Estado del recurso `pokedex`: número de filas del catálogo remoto ya
+  /// ingeridas (cursor del remoto). Permite reanudar la descarga tras reiniciar
+  /// sin volver a bajar las páginas ya guardadas.
   final String? nextPage;
   final String? message;
   const SyncStateData({
@@ -3276,6 +3280,1050 @@ class TypeEfficacyCompanion extends UpdateCompanion<TypeEfficacyData> {
   }
 }
 
+class $TriviaResultTable extends TriviaResult
+    with TableInfo<$TriviaResultTable, TriviaResultData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TriviaResultTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _scoreMeta = const VerificationMeta('score');
+  @override
+  late final GeneratedColumn<int> score = GeneratedColumn<int>(
+    'score',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _correctAnswersMeta = const VerificationMeta(
+    'correctAnswers',
+  );
+  @override
+  late final GeneratedColumn<int> correctAnswers = GeneratedColumn<int>(
+    'correct_answers',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalQuestionsMeta = const VerificationMeta(
+    'totalQuestions',
+  );
+  @override
+  late final GeneratedColumn<int> totalQuestions = GeneratedColumn<int>(
+    'total_questions',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMsMeta = const VerificationMeta(
+    'durationMs',
+  );
+  @override
+  late final GeneratedColumn<int> durationMs = GeneratedColumn<int>(
+    'duration_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _bestStreakMeta = const VerificationMeta(
+    'bestStreak',
+  );
+  @override
+  late final GeneratedColumn<int> bestStreak = GeneratedColumn<int>(
+    'best_streak',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _playedAtMeta = const VerificationMeta(
+    'playedAt',
+  );
+  @override
+  late final GeneratedColumn<int> playedAt = GeneratedColumn<int>(
+    'played_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    score,
+    correctAnswers,
+    totalQuestions,
+    durationMs,
+    bestStreak,
+    playedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trivia_result';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TriviaResultData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('score')) {
+      context.handle(
+        _scoreMeta,
+        score.isAcceptableOrUnknown(data['score']!, _scoreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_scoreMeta);
+    }
+    if (data.containsKey('correct_answers')) {
+      context.handle(
+        _correctAnswersMeta,
+        correctAnswers.isAcceptableOrUnknown(
+          data['correct_answers']!,
+          _correctAnswersMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_correctAnswersMeta);
+    }
+    if (data.containsKey('total_questions')) {
+      context.handle(
+        _totalQuestionsMeta,
+        totalQuestions.isAcceptableOrUnknown(
+          data['total_questions']!,
+          _totalQuestionsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalQuestionsMeta);
+    }
+    if (data.containsKey('duration_ms')) {
+      context.handle(
+        _durationMsMeta,
+        durationMs.isAcceptableOrUnknown(data['duration_ms']!, _durationMsMeta),
+      );
+    }
+    if (data.containsKey('best_streak')) {
+      context.handle(
+        _bestStreakMeta,
+        bestStreak.isAcceptableOrUnknown(data['best_streak']!, _bestStreakMeta),
+      );
+    }
+    if (data.containsKey('played_at')) {
+      context.handle(
+        _playedAtMeta,
+        playedAt.isAcceptableOrUnknown(data['played_at']!, _playedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_playedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TriviaResultData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TriviaResultData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      score: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}score'],
+      )!,
+      correctAnswers: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}correct_answers'],
+      )!,
+      totalQuestions: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_questions'],
+      )!,
+      durationMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_ms'],
+      )!,
+      bestStreak: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}best_streak'],
+      )!,
+      playedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}played_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TriviaResultTable createAlias(String alias) {
+    return $TriviaResultTable(attachedDatabase, alias);
+  }
+}
+
+class TriviaResultData extends DataClass
+    implements Insertable<TriviaResultData> {
+  final int id;
+  final int score;
+  final int correctAnswers;
+  final int totalQuestions;
+  final int durationMs;
+
+  /// Mejor racha de aciertos seguidos: alimenta el logro `streak_10`
+  final int bestStreak;
+  final int playedAt;
+  const TriviaResultData({
+    required this.id,
+    required this.score,
+    required this.correctAnswers,
+    required this.totalQuestions,
+    required this.durationMs,
+    required this.bestStreak,
+    required this.playedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['score'] = Variable<int>(score);
+    map['correct_answers'] = Variable<int>(correctAnswers);
+    map['total_questions'] = Variable<int>(totalQuestions);
+    map['duration_ms'] = Variable<int>(durationMs);
+    map['best_streak'] = Variable<int>(bestStreak);
+    map['played_at'] = Variable<int>(playedAt);
+    return map;
+  }
+
+  TriviaResultCompanion toCompanion(bool nullToAbsent) {
+    return TriviaResultCompanion(
+      id: Value(id),
+      score: Value(score),
+      correctAnswers: Value(correctAnswers),
+      totalQuestions: Value(totalQuestions),
+      durationMs: Value(durationMs),
+      bestStreak: Value(bestStreak),
+      playedAt: Value(playedAt),
+    );
+  }
+
+  factory TriviaResultData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TriviaResultData(
+      id: serializer.fromJson<int>(json['id']),
+      score: serializer.fromJson<int>(json['score']),
+      correctAnswers: serializer.fromJson<int>(json['correctAnswers']),
+      totalQuestions: serializer.fromJson<int>(json['totalQuestions']),
+      durationMs: serializer.fromJson<int>(json['durationMs']),
+      bestStreak: serializer.fromJson<int>(json['bestStreak']),
+      playedAt: serializer.fromJson<int>(json['playedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'score': serializer.toJson<int>(score),
+      'correctAnswers': serializer.toJson<int>(correctAnswers),
+      'totalQuestions': serializer.toJson<int>(totalQuestions),
+      'durationMs': serializer.toJson<int>(durationMs),
+      'bestStreak': serializer.toJson<int>(bestStreak),
+      'playedAt': serializer.toJson<int>(playedAt),
+    };
+  }
+
+  TriviaResultData copyWith({
+    int? id,
+    int? score,
+    int? correctAnswers,
+    int? totalQuestions,
+    int? durationMs,
+    int? bestStreak,
+    int? playedAt,
+  }) => TriviaResultData(
+    id: id ?? this.id,
+    score: score ?? this.score,
+    correctAnswers: correctAnswers ?? this.correctAnswers,
+    totalQuestions: totalQuestions ?? this.totalQuestions,
+    durationMs: durationMs ?? this.durationMs,
+    bestStreak: bestStreak ?? this.bestStreak,
+    playedAt: playedAt ?? this.playedAt,
+  );
+  TriviaResultData copyWithCompanion(TriviaResultCompanion data) {
+    return TriviaResultData(
+      id: data.id.present ? data.id.value : this.id,
+      score: data.score.present ? data.score.value : this.score,
+      correctAnswers: data.correctAnswers.present
+          ? data.correctAnswers.value
+          : this.correctAnswers,
+      totalQuestions: data.totalQuestions.present
+          ? data.totalQuestions.value
+          : this.totalQuestions,
+      durationMs: data.durationMs.present
+          ? data.durationMs.value
+          : this.durationMs,
+      bestStreak: data.bestStreak.present
+          ? data.bestStreak.value
+          : this.bestStreak,
+      playedAt: data.playedAt.present ? data.playedAt.value : this.playedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TriviaResultData(')
+          ..write('id: $id, ')
+          ..write('score: $score, ')
+          ..write('correctAnswers: $correctAnswers, ')
+          ..write('totalQuestions: $totalQuestions, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('bestStreak: $bestStreak, ')
+          ..write('playedAt: $playedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    score,
+    correctAnswers,
+    totalQuestions,
+    durationMs,
+    bestStreak,
+    playedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TriviaResultData &&
+          other.id == this.id &&
+          other.score == this.score &&
+          other.correctAnswers == this.correctAnswers &&
+          other.totalQuestions == this.totalQuestions &&
+          other.durationMs == this.durationMs &&
+          other.bestStreak == this.bestStreak &&
+          other.playedAt == this.playedAt);
+}
+
+class TriviaResultCompanion extends UpdateCompanion<TriviaResultData> {
+  final Value<int> id;
+  final Value<int> score;
+  final Value<int> correctAnswers;
+  final Value<int> totalQuestions;
+  final Value<int> durationMs;
+  final Value<int> bestStreak;
+  final Value<int> playedAt;
+  const TriviaResultCompanion({
+    this.id = const Value.absent(),
+    this.score = const Value.absent(),
+    this.correctAnswers = const Value.absent(),
+    this.totalQuestions = const Value.absent(),
+    this.durationMs = const Value.absent(),
+    this.bestStreak = const Value.absent(),
+    this.playedAt = const Value.absent(),
+  });
+  TriviaResultCompanion.insert({
+    this.id = const Value.absent(),
+    required int score,
+    required int correctAnswers,
+    required int totalQuestions,
+    this.durationMs = const Value.absent(),
+    this.bestStreak = const Value.absent(),
+    required int playedAt,
+  }) : score = Value(score),
+       correctAnswers = Value(correctAnswers),
+       totalQuestions = Value(totalQuestions),
+       playedAt = Value(playedAt);
+  static Insertable<TriviaResultData> custom({
+    Expression<int>? id,
+    Expression<int>? score,
+    Expression<int>? correctAnswers,
+    Expression<int>? totalQuestions,
+    Expression<int>? durationMs,
+    Expression<int>? bestStreak,
+    Expression<int>? playedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (score != null) 'score': score,
+      if (correctAnswers != null) 'correct_answers': correctAnswers,
+      if (totalQuestions != null) 'total_questions': totalQuestions,
+      if (durationMs != null) 'duration_ms': durationMs,
+      if (bestStreak != null) 'best_streak': bestStreak,
+      if (playedAt != null) 'played_at': playedAt,
+    });
+  }
+
+  TriviaResultCompanion copyWith({
+    Value<int>? id,
+    Value<int>? score,
+    Value<int>? correctAnswers,
+    Value<int>? totalQuestions,
+    Value<int>? durationMs,
+    Value<int>? bestStreak,
+    Value<int>? playedAt,
+  }) {
+    return TriviaResultCompanion(
+      id: id ?? this.id,
+      score: score ?? this.score,
+      correctAnswers: correctAnswers ?? this.correctAnswers,
+      totalQuestions: totalQuestions ?? this.totalQuestions,
+      durationMs: durationMs ?? this.durationMs,
+      bestStreak: bestStreak ?? this.bestStreak,
+      playedAt: playedAt ?? this.playedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (score.present) {
+      map['score'] = Variable<int>(score.value);
+    }
+    if (correctAnswers.present) {
+      map['correct_answers'] = Variable<int>(correctAnswers.value);
+    }
+    if (totalQuestions.present) {
+      map['total_questions'] = Variable<int>(totalQuestions.value);
+    }
+    if (durationMs.present) {
+      map['duration_ms'] = Variable<int>(durationMs.value);
+    }
+    if (bestStreak.present) {
+      map['best_streak'] = Variable<int>(bestStreak.value);
+    }
+    if (playedAt.present) {
+      map['played_at'] = Variable<int>(playedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TriviaResultCompanion(')
+          ..write('id: $id, ')
+          ..write('score: $score, ')
+          ..write('correctAnswers: $correctAnswers, ')
+          ..write('totalQuestions: $totalQuestions, ')
+          ..write('durationMs: $durationMs, ')
+          ..write('bestStreak: $bestStreak, ')
+          ..write('playedAt: $playedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TriviaAnswerTable extends TriviaAnswer
+    with TableInfo<$TriviaAnswerTable, TriviaAnswerData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TriviaAnswerTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _resultIdMeta = const VerificationMeta(
+    'resultId',
+  );
+  @override
+  late final GeneratedColumn<int> resultId = GeneratedColumn<int>(
+    'result_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES trivia_result (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _correctMeta = const VerificationMeta(
+    'correct',
+  );
+  @override
+  late final GeneratedColumn<bool> correct = GeneratedColumn<bool>(
+    'correct',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("correct" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _answeredAtMeta = const VerificationMeta(
+    'answeredAt',
+  );
+  @override
+  late final GeneratedColumn<int> answeredAt = GeneratedColumn<int>(
+    'answered_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    resultId,
+    pokemonId,
+    correct,
+    answeredAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trivia_answer';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TriviaAnswerData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('result_id')) {
+      context.handle(
+        _resultIdMeta,
+        resultId.isAcceptableOrUnknown(data['result_id']!, _resultIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resultIdMeta);
+    }
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    }
+    if (data.containsKey('correct')) {
+      context.handle(
+        _correctMeta,
+        correct.isAcceptableOrUnknown(data['correct']!, _correctMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_correctMeta);
+    }
+    if (data.containsKey('answered_at')) {
+      context.handle(
+        _answeredAtMeta,
+        answeredAt.isAcceptableOrUnknown(data['answered_at']!, _answeredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_answeredAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TriviaAnswerData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TriviaAnswerData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      resultId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}result_id'],
+      )!,
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      ),
+      correct: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}correct'],
+      )!,
+      answeredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}answered_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TriviaAnswerTable createAlias(String alias) {
+    return $TriviaAnswerTable(attachedDatabase, alias);
+  }
+}
+
+class TriviaAnswerData extends DataClass
+    implements Insertable<TriviaAnswerData> {
+  final int id;
+  final int resultId;
+  final int? pokemonId;
+  final bool correct;
+  final int answeredAt;
+  const TriviaAnswerData({
+    required this.id,
+    required this.resultId,
+    this.pokemonId,
+    required this.correct,
+    required this.answeredAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['result_id'] = Variable<int>(resultId);
+    if (!nullToAbsent || pokemonId != null) {
+      map['pokemon_id'] = Variable<int>(pokemonId);
+    }
+    map['correct'] = Variable<bool>(correct);
+    map['answered_at'] = Variable<int>(answeredAt);
+    return map;
+  }
+
+  TriviaAnswerCompanion toCompanion(bool nullToAbsent) {
+    return TriviaAnswerCompanion(
+      id: Value(id),
+      resultId: Value(resultId),
+      pokemonId: pokemonId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pokemonId),
+      correct: Value(correct),
+      answeredAt: Value(answeredAt),
+    );
+  }
+
+  factory TriviaAnswerData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TriviaAnswerData(
+      id: serializer.fromJson<int>(json['id']),
+      resultId: serializer.fromJson<int>(json['resultId']),
+      pokemonId: serializer.fromJson<int?>(json['pokemonId']),
+      correct: serializer.fromJson<bool>(json['correct']),
+      answeredAt: serializer.fromJson<int>(json['answeredAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'resultId': serializer.toJson<int>(resultId),
+      'pokemonId': serializer.toJson<int?>(pokemonId),
+      'correct': serializer.toJson<bool>(correct),
+      'answeredAt': serializer.toJson<int>(answeredAt),
+    };
+  }
+
+  TriviaAnswerData copyWith({
+    int? id,
+    int? resultId,
+    Value<int?> pokemonId = const Value.absent(),
+    bool? correct,
+    int? answeredAt,
+  }) => TriviaAnswerData(
+    id: id ?? this.id,
+    resultId: resultId ?? this.resultId,
+    pokemonId: pokemonId.present ? pokemonId.value : this.pokemonId,
+    correct: correct ?? this.correct,
+    answeredAt: answeredAt ?? this.answeredAt,
+  );
+  TriviaAnswerData copyWithCompanion(TriviaAnswerCompanion data) {
+    return TriviaAnswerData(
+      id: data.id.present ? data.id.value : this.id,
+      resultId: data.resultId.present ? data.resultId.value : this.resultId,
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      correct: data.correct.present ? data.correct.value : this.correct,
+      answeredAt: data.answeredAt.present
+          ? data.answeredAt.value
+          : this.answeredAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TriviaAnswerData(')
+          ..write('id: $id, ')
+          ..write('resultId: $resultId, ')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('correct: $correct, ')
+          ..write('answeredAt: $answeredAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, resultId, pokemonId, correct, answeredAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TriviaAnswerData &&
+          other.id == this.id &&
+          other.resultId == this.resultId &&
+          other.pokemonId == this.pokemonId &&
+          other.correct == this.correct &&
+          other.answeredAt == this.answeredAt);
+}
+
+class TriviaAnswerCompanion extends UpdateCompanion<TriviaAnswerData> {
+  final Value<int> id;
+  final Value<int> resultId;
+  final Value<int?> pokemonId;
+  final Value<bool> correct;
+  final Value<int> answeredAt;
+  const TriviaAnswerCompanion({
+    this.id = const Value.absent(),
+    this.resultId = const Value.absent(),
+    this.pokemonId = const Value.absent(),
+    this.correct = const Value.absent(),
+    this.answeredAt = const Value.absent(),
+  });
+  TriviaAnswerCompanion.insert({
+    this.id = const Value.absent(),
+    required int resultId,
+    this.pokemonId = const Value.absent(),
+    required bool correct,
+    required int answeredAt,
+  }) : resultId = Value(resultId),
+       correct = Value(correct),
+       answeredAt = Value(answeredAt);
+  static Insertable<TriviaAnswerData> custom({
+    Expression<int>? id,
+    Expression<int>? resultId,
+    Expression<int>? pokemonId,
+    Expression<bool>? correct,
+    Expression<int>? answeredAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (resultId != null) 'result_id': resultId,
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (correct != null) 'correct': correct,
+      if (answeredAt != null) 'answered_at': answeredAt,
+    });
+  }
+
+  TriviaAnswerCompanion copyWith({
+    Value<int>? id,
+    Value<int>? resultId,
+    Value<int?>? pokemonId,
+    Value<bool>? correct,
+    Value<int>? answeredAt,
+  }) {
+    return TriviaAnswerCompanion(
+      id: id ?? this.id,
+      resultId: resultId ?? this.resultId,
+      pokemonId: pokemonId ?? this.pokemonId,
+      correct: correct ?? this.correct,
+      answeredAt: answeredAt ?? this.answeredAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (resultId.present) {
+      map['result_id'] = Variable<int>(resultId.value);
+    }
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (correct.present) {
+      map['correct'] = Variable<bool>(correct.value);
+    }
+    if (answeredAt.present) {
+      map['answered_at'] = Variable<int>(answeredAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TriviaAnswerCompanion(')
+          ..write('id: $id, ')
+          ..write('resultId: $resultId, ')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('correct: $correct, ')
+          ..write('answeredAt: $answeredAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AchievementTable extends Achievement
+    with TableInfo<$AchievementTable, AchievementData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AchievementTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unlockedAtMeta = const VerificationMeta(
+    'unlockedAt',
+  );
+  @override
+  late final GeneratedColumn<int> unlockedAt = GeneratedColumn<int>(
+    'unlocked_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [code, unlockedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'achievement';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AchievementData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('unlocked_at')) {
+      context.handle(
+        _unlockedAtMeta,
+        unlockedAt.isAcceptableOrUnknown(data['unlocked_at']!, _unlockedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unlockedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {code};
+  @override
+  AchievementData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AchievementData(
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      unlockedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}unlocked_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AchievementTable createAlias(String alias) {
+    return $AchievementTable(attachedDatabase, alias);
+  }
+}
+
+class AchievementData extends DataClass implements Insertable<AchievementData> {
+  final String code;
+  final int unlockedAt;
+  const AchievementData({required this.code, required this.unlockedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['code'] = Variable<String>(code);
+    map['unlocked_at'] = Variable<int>(unlockedAt);
+    return map;
+  }
+
+  AchievementCompanion toCompanion(bool nullToAbsent) {
+    return AchievementCompanion(
+      code: Value(code),
+      unlockedAt: Value(unlockedAt),
+    );
+  }
+
+  factory AchievementData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AchievementData(
+      code: serializer.fromJson<String>(json['code']),
+      unlockedAt: serializer.fromJson<int>(json['unlockedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'code': serializer.toJson<String>(code),
+      'unlockedAt': serializer.toJson<int>(unlockedAt),
+    };
+  }
+
+  AchievementData copyWith({String? code, int? unlockedAt}) => AchievementData(
+    code: code ?? this.code,
+    unlockedAt: unlockedAt ?? this.unlockedAt,
+  );
+  AchievementData copyWithCompanion(AchievementCompanion data) {
+    return AchievementData(
+      code: data.code.present ? data.code.value : this.code,
+      unlockedAt: data.unlockedAt.present
+          ? data.unlockedAt.value
+          : this.unlockedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AchievementData(')
+          ..write('code: $code, ')
+          ..write('unlockedAt: $unlockedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(code, unlockedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AchievementData &&
+          other.code == this.code &&
+          other.unlockedAt == this.unlockedAt);
+}
+
+class AchievementCompanion extends UpdateCompanion<AchievementData> {
+  final Value<String> code;
+  final Value<int> unlockedAt;
+  final Value<int> rowid;
+  const AchievementCompanion({
+    this.code = const Value.absent(),
+    this.unlockedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AchievementCompanion.insert({
+    required String code,
+    required int unlockedAt,
+    this.rowid = const Value.absent(),
+  }) : code = Value(code),
+       unlockedAt = Value(unlockedAt);
+  static Insertable<AchievementData> custom({
+    Expression<String>? code,
+    Expression<int>? unlockedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (code != null) 'code': code,
+      if (unlockedAt != null) 'unlocked_at': unlockedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AchievementCompanion copyWith({
+    Value<String>? code,
+    Value<int>? unlockedAt,
+    Value<int>? rowid,
+  }) {
+    return AchievementCompanion(
+      code: code ?? this.code,
+      unlockedAt: unlockedAt ?? this.unlockedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (unlockedAt.present) {
+      map['unlocked_at'] = Variable<int>(unlockedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AchievementCompanion(')
+          ..write('code: $code, ')
+          ..write('unlockedAt: $unlockedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3286,6 +4334,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncStateTable syncState = $SyncStateTable(this);
   late final $PokemonStatTable pokemonStat = $PokemonStatTable(this);
   late final $TypeEfficacyTable typeEfficacy = $TypeEfficacyTable(this);
+  late final $TriviaResultTable triviaResult = $TriviaResultTable(this);
+  late final $TriviaAnswerTable triviaAnswer = $TriviaAnswerTable(this);
+  late final $AchievementTable achievement = $AchievementTable(this);
   late final Index idxPokemonName = Index(
     'idx_pokemon_name',
     'CREATE INDEX idx_pokemon_name ON pokemon (name)',
@@ -3310,6 +4361,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_pokemon_type_type',
     'CREATE INDEX idx_pokemon_type_type ON pokemon_type (type_id)',
   );
+  late final Index idxTriviaAnswerResult = Index(
+    'idx_trivia_answer_result',
+    'CREATE INDEX idx_trivia_answer_result ON trivia_answer (result_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3322,12 +4377,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncState,
     pokemonStat,
     typeEfficacy,
+    triviaResult,
+    triviaAnswer,
+    achievement,
     idxPokemonName,
     idxPokemonDex,
     idxPokemonSpecies,
     idxPokemonGeneration,
     idxPokemonTotal,
     idxPokemonTypeType,
+    idxTriviaAnswerResult,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3358,6 +4417,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('pokemon_stat', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'trivia_result',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('trivia_answer', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -5876,6 +6942,815 @@ typedef $$TypeEfficacyTableProcessedTableManager =
       TypeEfficacyData,
       PrefetchHooks Function()
     >;
+typedef $$TriviaResultTableCreateCompanionBuilder =
+    TriviaResultCompanion Function({
+      Value<int> id,
+      required int score,
+      required int correctAnswers,
+      required int totalQuestions,
+      Value<int> durationMs,
+      Value<int> bestStreak,
+      required int playedAt,
+    });
+typedef $$TriviaResultTableUpdateCompanionBuilder =
+    TriviaResultCompanion Function({
+      Value<int> id,
+      Value<int> score,
+      Value<int> correctAnswers,
+      Value<int> totalQuestions,
+      Value<int> durationMs,
+      Value<int> bestStreak,
+      Value<int> playedAt,
+    });
+
+final class $$TriviaResultTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $TriviaResultTable, TriviaResultData> {
+  $$TriviaResultTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$TriviaAnswerTable, List<TriviaAnswerData>>
+  _triviaAnswerRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.triviaAnswer,
+    aliasName: 'trivia_result__id__trivia_answer__result_id',
+  );
+
+  $$TriviaAnswerTableProcessedTableManager get triviaAnswerRefs {
+    final manager = $$TriviaAnswerTableTableManager(
+      $_db,
+      $_db.triviaAnswer,
+    ).filter((f) => f.resultId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_triviaAnswerRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$TriviaResultTableFilterComposer
+    extends Composer<_$AppDatabase, $TriviaResultTable> {
+  $$TriviaResultTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get correctAnswers => $composableBuilder(
+    column: $table.correctAnswers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalQuestions => $composableBuilder(
+    column: $table.totalQuestions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get playedAt => $composableBuilder(
+    column: $table.playedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> triviaAnswerRefs(
+    Expression<bool> Function($$TriviaAnswerTableFilterComposer f) f,
+  ) {
+    final $$TriviaAnswerTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.triviaAnswer,
+      getReferencedColumn: (t) => t.resultId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TriviaAnswerTableFilterComposer(
+            $db: $db,
+            $table: $db.triviaAnswer,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TriviaResultTableOrderingComposer
+    extends Composer<_$AppDatabase, $TriviaResultTable> {
+  $$TriviaResultTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get score => $composableBuilder(
+    column: $table.score,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get correctAnswers => $composableBuilder(
+    column: $table.correctAnswers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalQuestions => $composableBuilder(
+    column: $table.totalQuestions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get playedAt => $composableBuilder(
+    column: $table.playedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TriviaResultTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TriviaResultTable> {
+  $$TriviaResultTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get score =>
+      $composableBuilder(column: $table.score, builder: (column) => column);
+
+  GeneratedColumn<int> get correctAnswers => $composableBuilder(
+    column: $table.correctAnswers,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get totalQuestions => $composableBuilder(
+    column: $table.totalQuestions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get durationMs => $composableBuilder(
+    column: $table.durationMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get bestStreak => $composableBuilder(
+    column: $table.bestStreak,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get playedAt =>
+      $composableBuilder(column: $table.playedAt, builder: (column) => column);
+
+  Expression<T> triviaAnswerRefs<T extends Object>(
+    Expression<T> Function($$TriviaAnswerTableAnnotationComposer a) f,
+  ) {
+    final $$TriviaAnswerTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.triviaAnswer,
+      getReferencedColumn: (t) => t.resultId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TriviaAnswerTableAnnotationComposer(
+            $db: $db,
+            $table: $db.triviaAnswer,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$TriviaResultTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TriviaResultTable,
+          TriviaResultData,
+          $$TriviaResultTableFilterComposer,
+          $$TriviaResultTableOrderingComposer,
+          $$TriviaResultTableAnnotationComposer,
+          $$TriviaResultTableCreateCompanionBuilder,
+          $$TriviaResultTableUpdateCompanionBuilder,
+          (TriviaResultData, $$TriviaResultTableReferences),
+          TriviaResultData,
+          PrefetchHooks Function({bool triviaAnswerRefs})
+        > {
+  $$TriviaResultTableTableManager(_$AppDatabase db, $TriviaResultTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TriviaResultTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TriviaResultTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TriviaResultTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> score = const Value.absent(),
+                Value<int> correctAnswers = const Value.absent(),
+                Value<int> totalQuestions = const Value.absent(),
+                Value<int> durationMs = const Value.absent(),
+                Value<int> bestStreak = const Value.absent(),
+                Value<int> playedAt = const Value.absent(),
+              }) => TriviaResultCompanion(
+                id: id,
+                score: score,
+                correctAnswers: correctAnswers,
+                totalQuestions: totalQuestions,
+                durationMs: durationMs,
+                bestStreak: bestStreak,
+                playedAt: playedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int score,
+                required int correctAnswers,
+                required int totalQuestions,
+                Value<int> durationMs = const Value.absent(),
+                Value<int> bestStreak = const Value.absent(),
+                required int playedAt,
+              }) => TriviaResultCompanion.insert(
+                id: id,
+                score: score,
+                correctAnswers: correctAnswers,
+                totalQuestions: totalQuestions,
+                durationMs: durationMs,
+                bestStreak: bestStreak,
+                playedAt: playedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TriviaResultTable, TriviaResultData>(table),
+                  $$TriviaResultTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({triviaAnswerRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (triviaAnswerRefs) db.triviaAnswer],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (triviaAnswerRefs)
+                    await $_getPrefetchedDataByColumns<
+                      TriviaResultData,
+                      $TriviaResultTable,
+                      TriviaAnswerData,
+                      $TriviaAnswerTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$TriviaResultTableReferences
+                          ._triviaAnswerRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$TriviaResultTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).triviaAnswerRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'result_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TriviaResultTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TriviaResultTable,
+      TriviaResultData,
+      $$TriviaResultTableFilterComposer,
+      $$TriviaResultTableOrderingComposer,
+      $$TriviaResultTableAnnotationComposer,
+      $$TriviaResultTableCreateCompanionBuilder,
+      $$TriviaResultTableUpdateCompanionBuilder,
+      (TriviaResultData, $$TriviaResultTableReferences),
+      TriviaResultData,
+      PrefetchHooks Function({bool triviaAnswerRefs})
+    >;
+typedef $$TriviaAnswerTableCreateCompanionBuilder =
+    TriviaAnswerCompanion Function({
+      Value<int> id,
+      required int resultId,
+      Value<int?> pokemonId,
+      required bool correct,
+      required int answeredAt,
+    });
+typedef $$TriviaAnswerTableUpdateCompanionBuilder =
+    TriviaAnswerCompanion Function({
+      Value<int> id,
+      Value<int> resultId,
+      Value<int?> pokemonId,
+      Value<bool> correct,
+      Value<int> answeredAt,
+    });
+
+final class $$TriviaAnswerTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $TriviaAnswerTable, TriviaAnswerData> {
+  $$TriviaAnswerTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $TriviaResultTable _resultIdTable(_$AppDatabase db) => db.triviaResult
+      .createAlias('trivia_answer__result_id__trivia_result__id');
+
+  $$TriviaResultTableProcessedTableManager get resultId {
+    final $_column = $_itemColumn<int>('result_id')!;
+
+    final manager = $$TriviaResultTableTableManager(
+      $_db,
+      $_db.triviaResult,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_resultIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TriviaAnswerTableFilterComposer
+    extends Composer<_$AppDatabase, $TriviaAnswerTable> {
+  $$TriviaAnswerTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pokemonId => $composableBuilder(
+    column: $table.pokemonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get correct => $composableBuilder(
+    column: $table.correct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get answeredAt => $composableBuilder(
+    column: $table.answeredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TriviaResultTableFilterComposer get resultId {
+    final $$TriviaResultTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.resultId,
+      referencedTable: $db.triviaResult,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TriviaResultTableFilterComposer(
+            $db: $db,
+            $table: $db.triviaResult,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TriviaAnswerTableOrderingComposer
+    extends Composer<_$AppDatabase, $TriviaAnswerTable> {
+  $$TriviaAnswerTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get pokemonId => $composableBuilder(
+    column: $table.pokemonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get correct => $composableBuilder(
+    column: $table.correct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get answeredAt => $composableBuilder(
+    column: $table.answeredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TriviaResultTableOrderingComposer get resultId {
+    final $$TriviaResultTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.resultId,
+      referencedTable: $db.triviaResult,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TriviaResultTableOrderingComposer(
+            $db: $db,
+            $table: $db.triviaResult,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TriviaAnswerTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TriviaAnswerTable> {
+  $$TriviaAnswerTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get pokemonId =>
+      $composableBuilder(column: $table.pokemonId, builder: (column) => column);
+
+  GeneratedColumn<bool> get correct =>
+      $composableBuilder(column: $table.correct, builder: (column) => column);
+
+  GeneratedColumn<int> get answeredAt => $composableBuilder(
+    column: $table.answeredAt,
+    builder: (column) => column,
+  );
+
+  $$TriviaResultTableAnnotationComposer get resultId {
+    final $$TriviaResultTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.resultId,
+      referencedTable: $db.triviaResult,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TriviaResultTableAnnotationComposer(
+            $db: $db,
+            $table: $db.triviaResult,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TriviaAnswerTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TriviaAnswerTable,
+          TriviaAnswerData,
+          $$TriviaAnswerTableFilterComposer,
+          $$TriviaAnswerTableOrderingComposer,
+          $$TriviaAnswerTableAnnotationComposer,
+          $$TriviaAnswerTableCreateCompanionBuilder,
+          $$TriviaAnswerTableUpdateCompanionBuilder,
+          (TriviaAnswerData, $$TriviaAnswerTableReferences),
+          TriviaAnswerData,
+          PrefetchHooks Function({bool resultId})
+        > {
+  $$TriviaAnswerTableTableManager(_$AppDatabase db, $TriviaAnswerTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TriviaAnswerTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TriviaAnswerTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TriviaAnswerTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> resultId = const Value.absent(),
+                Value<int?> pokemonId = const Value.absent(),
+                Value<bool> correct = const Value.absent(),
+                Value<int> answeredAt = const Value.absent(),
+              }) => TriviaAnswerCompanion(
+                id: id,
+                resultId: resultId,
+                pokemonId: pokemonId,
+                correct: correct,
+                answeredAt: answeredAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int resultId,
+                Value<int?> pokemonId = const Value.absent(),
+                required bool correct,
+                required int answeredAt,
+              }) => TriviaAnswerCompanion.insert(
+                id: id,
+                resultId: resultId,
+                pokemonId: pokemonId,
+                correct: correct,
+                answeredAt: answeredAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TriviaAnswerTable, TriviaAnswerData>(table),
+                  $$TriviaAnswerTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({resultId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (resultId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.resultId,
+                        referencedTable: $$TriviaAnswerTableReferences
+                            ._resultIdTable(db),
+                        referencedColumn: $$TriviaAnswerTableReferences
+                            ._resultIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TriviaAnswerTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TriviaAnswerTable,
+      TriviaAnswerData,
+      $$TriviaAnswerTableFilterComposer,
+      $$TriviaAnswerTableOrderingComposer,
+      $$TriviaAnswerTableAnnotationComposer,
+      $$TriviaAnswerTableCreateCompanionBuilder,
+      $$TriviaAnswerTableUpdateCompanionBuilder,
+      (TriviaAnswerData, $$TriviaAnswerTableReferences),
+      TriviaAnswerData,
+      PrefetchHooks Function({bool resultId})
+    >;
+typedef $$AchievementTableCreateCompanionBuilder =
+    AchievementCompanion Function({
+      required String code,
+      required int unlockedAt,
+      Value<int> rowid,
+    });
+typedef $$AchievementTableUpdateCompanionBuilder =
+    AchievementCompanion Function({
+      Value<String> code,
+      Value<int> unlockedAt,
+      Value<int> rowid,
+    });
+
+class $$AchievementTableFilterComposer
+    extends Composer<_$AppDatabase, $AchievementTable> {
+  $$AchievementTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AchievementTableOrderingComposer
+    extends Composer<_$AppDatabase, $AchievementTable> {
+  $$AchievementTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AchievementTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AchievementTable> {
+  $$AchievementTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<int> get unlockedAt => $composableBuilder(
+    column: $table.unlockedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$AchievementTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AchievementTable,
+          AchievementData,
+          $$AchievementTableFilterComposer,
+          $$AchievementTableOrderingComposer,
+          $$AchievementTableAnnotationComposer,
+          $$AchievementTableCreateCompanionBuilder,
+          $$AchievementTableUpdateCompanionBuilder,
+          (
+            AchievementData,
+            BaseReferences<_$AppDatabase, $AchievementTable, AchievementData>,
+          ),
+          AchievementData,
+          PrefetchHooks Function()
+        > {
+  $$AchievementTableTableManager(_$AppDatabase db, $AchievementTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AchievementTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AchievementTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AchievementTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> code = const Value.absent(),
+                Value<int> unlockedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AchievementCompanion(
+                code: code,
+                unlockedAt: unlockedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String code,
+                required int unlockedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => AchievementCompanion.insert(
+                code: code,
+                unlockedAt: unlockedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AchievementTable, AchievementData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AchievementTable,
+                    AchievementData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AchievementTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AchievementTable,
+      AchievementData,
+      $$AchievementTableFilterComposer,
+      $$AchievementTableOrderingComposer,
+      $$AchievementTableAnnotationComposer,
+      $$AchievementTableCreateCompanionBuilder,
+      $$AchievementTableUpdateCompanionBuilder,
+      (
+        AchievementData,
+        BaseReferences<_$AppDatabase, $AchievementTable, AchievementData>,
+      ),
+      AchievementData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5894,4 +7769,10 @@ class $AppDatabaseManager {
       $$PokemonStatTableTableManager(_db, _db.pokemonStat);
   $$TypeEfficacyTableTableManager get typeEfficacy =>
       $$TypeEfficacyTableTableManager(_db, _db.typeEfficacy);
+  $$TriviaResultTableTableManager get triviaResult =>
+      $$TriviaResultTableTableManager(_db, _db.triviaResult);
+  $$TriviaAnswerTableTableManager get triviaAnswer =>
+      $$TriviaAnswerTableTableManager(_db, _db.triviaAnswer);
+  $$AchievementTableTableManager get achievement =>
+      $$AchievementTableTableManager(_db, _db.achievement);
 }

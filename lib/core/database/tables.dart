@@ -123,3 +123,39 @@ class TypeEfficacy extends Table {
     targetType,
   };
 }
+
+/// Partida de trivia
+@DataClassName('TriviaResultData')
+class TriviaResult extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get score => integer()();
+  IntColumn get correctAnswers => integer()();
+  IntColumn get totalQuestions => integer()();
+  IntColumn get durationMs => integer().withDefault(const Constant(0))();
+
+  /// Mejor racha de aciertos seguidos: alimenta el logro `streak_10`
+  IntColumn get bestStreak => integer().withDefault(const Constant(0))();
+  IntColumn get playedAt => integer()();
+}
+
+/// Respuesta individual de una partida
+@DataClassName('TriviaAnswerData')
+@TableIndex(name: 'idx_trivia_answer_result', columns: {#resultId})
+class TriviaAnswer extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get resultId =>
+      integer().references(TriviaResult, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pokemonId => integer().nullable()();
+  BoolColumn get correct => boolean()();
+  IntColumn get answeredAt => integer()();
+}
+
+/// Logro desbloqueado. Los umbrales viven en el dominio
+@DataClassName('AchievementData')
+class Achievement extends Table {
+  TextColumn get code => text()();
+  IntColumn get unlockedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{code};
+}
