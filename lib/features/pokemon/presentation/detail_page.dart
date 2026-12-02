@@ -6,6 +6,10 @@ import '../../../app/providers.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/widgets/common_widgets.dart';
 import '../../../core/widgets/pokemon_artwork.dart';
+import '../../../core/widgets/share_card.dart';
+import '../../../core/widgets/share_card_host.dart';
+import '../../../core/widgets/share_card_service.dart';
+
 import '../../favorites/presentation/favorite_button.dart';
 import '../domain/pokemon.dart';
 import 'detail_sections.dart';
@@ -54,6 +58,12 @@ class DetailPage extends ConsumerStatefulWidget {
 class _DetailPageState extends ConsumerState<DetailPage> {
   bool _shiny = false;
   bool _requesting = false;
+
+  /// Clave del `RepaintBoundary` de la tarjeta que se exporta como PNG.
+  /// La tarjeta se mantiene fuera de la vista (ver `ShareCardHost`), así que no
+  /// hay que esperar a que el usuario haga scroll hasta ella.
+  final GlobalKey _shareKey = GlobalKey();
+  bool _sharing = false;
 
   @override
   void initState() {
@@ -114,6 +124,53 @@ class _DetailPageState extends ConsumerState<DetailPage> {
     );
   }
 
+  /// Compone la tarjeta fuera de pantalla, la captura y la comparte
+  Future<void> _share(
+    PokemonSummary summary,
+    PokemonDetail? detail,
+    String language,
+  ) async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+
+    /// En escritorio el aviso final puede ser una ruta, así que se guarda el
+    /// messenger antes de cualquier `await` que pueda desmontar el contexto
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final ShareResult result = await const ShareCardService().shareBoundary(
+        _shareKey,
+        fileNamePrefix: 'pokemon-${summary.id}',
+        text: AppStrings.shareText(
+          summary.localizedName(language),
+          summary.formattedDex,
+        ),
+      );
+      if (!mounted) return;
+
+      switch (result.outcome) {
+        case ShareOutcome.shared:
+          /// La hoja del sistema ya da su propio feedback
+          break;
+        case ShareOutcome.savedToFile:
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(AppStrings.shareSavedTo(result.path ?? '')),
+              action: SnackBarAction(
+                label: AppStrings.shareDismiss,
+                onPressed: messenger.hideCurrentSnackBar,
+              ),
+            ),
+          );
+        case ShareOutcome.failed:
+          messenger.showSnackBar(
+            SnackBar(content: Text(AppStrings.shareFailed)),
+          );
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -157,60 +214,96 @@ class _DetailPageState extends ConsumerState<DetailPage> {
         : TypeColors.onColor(summary.types.first.name);
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _refreshDetail,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: <Widget>[
-            SliverAppBar(
-              pinned: true,
-              expandedHeight: 300,
-              backgroundColor: accent,
-              foregroundColor: onAccent,
+      body: Stack(
+        children: <Widget>[
+          RefreshIndicator(
+            onRefresh: _refreshDetail,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: <Widget>[
+                SliverAppBar(
+                  pinned: true,
+                  expandedHeight: 300,
+                  backgroundColor: accent,
+                  foregroundColor: onAccent,
 
-              /// El nombre vive en la barra (no en el `FlexibleSpaceBar`) para
-              /// que se lea igual desplegada y plegada
-              title: Text(
-                summary.localizedName(language),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              actions: <Widget>[
-                IconButton(
-                  tooltip: _shiny
-                      ? AppStrings.detailNormalArtwork
-                      : AppStrings.detailShiny,
-                  onPressed: () => setState(() => _shiny = !_shiny),
-                  icon: Icon(
-                    _shiny ? Icons.auto_awesome : Icons.auto_awesome_outlined,
+                  /// El nombre vive en la barra (no en el `FlexibleSpaceBar`) para
+                  /// que se lea igual desplegada y plegada
+                  title: Text(
+                    summary.localizedName(language),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  actions: <Widget>[
+                    if (_sharing)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Center(
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                      )
+                    else
+                      IconButton(
+                        tooltip: AppStrings.share,
+                        onPressed: () => _share(summary, detail, language),
+                        icon: const Icon(Icons.ios_share),
+                      ),
+                    IconButton(
+                      tooltip: _shiny
+                          ? AppStrings.detailNormalArtwork
+                          : AppStrings.detailShiny,
+                      onPressed: () => setState(() => _shiny = !_shiny),
+                      icon: Icon(
+                        _shiny ? Icons.auto_awesome : Icons.auto_awesome_outlined,
+                      ),
+                    ),
+                    FavoriteButton(
+                      pokemonId: summary.id,
+                      isFavorite: isFavorite,
+                      color: onAccent,
+                    ),
+                  ],
+                  flexibleSpace: FlexibleSpaceBar(
+                    background: _DetailHeader(
+                      summary: summary,
+                      shiny: _shiny,
+                      heroTag: widget.heroTag,
+                      accent: accent,
+                    ),
                   ),
                 ),
-                FavoriteButton(
-                  pokemonId: summary.id,
-                  isFavorite: isFavorite,
-                  color: onAccent,
+                SliverList(
+                  delegate: SliverChildListDelegate(<Widget>[
+                    const SizedBox(height: 12),
+                    if (!hasDetail)
+                      _DownloadNotice(
+                        onRetry: canAttempt ? _refreshDetail : null,
+                      ),
+                    ..._buildSections(detail, language),
+                    const SizedBox(height: 24),
+                  ]),
                 ),
               ],
-              flexibleSpace: FlexibleSpaceBar(
-                background: _DetailHeader(
-                  summary: summary,
-                  shiny: _shiny,
-                  heroTag: widget.heroTag,
-                  accent: accent,
-                ),
-              ),
             ),
-            SliverList(
-              delegate: SliverChildListDelegate(<Widget>[
-                const SizedBox(height: 12),
-                if (!hasDetail)
-                  _DownloadNotice(onRetry: canAttempt ? _refreshDetail : null),
-                ..._buildSections(detail, language),
-                const SizedBox(height: 24),
-              ]),
+          ),
+
+          /// La tarjeta que se exporta se compone aquí, ya maquetada y con
+          /// tamaño propio, pero fuera de la vista: así el PNG sale completo
+          /// sin depender del scroll.
+          ShareCardHost(
+            boundaryKey: _shareKey,
+            child: ShareCard(
+              summary: summary,
+              stats: detail?.stats ?? const PokemonStats(<String, int>{}),
+              language: language,
+              shiny: _shiny,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

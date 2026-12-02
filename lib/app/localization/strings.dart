@@ -110,6 +110,27 @@ final class AppStrings {
 
   static String get imageUnavailable => _t('imageUnavailable');
 
+  // -------------------------------- Compartir ------------------------------
+
+  static String get share => _t('share');
+  static String get shareCardLegendary => _t('shareCardLegendary');
+  static String get shareCardMythical => _t('shareCardMythical');
+  static String get sharePreparing => _t('sharePreparing');
+  static String get shareFailed => _t('shareFailed');
+  static String get shareUnavailable => _t('shareUnavailable');
+  static String get shareDismiss => _t('shareDismiss');
+
+  static String shareSavedTo(String path) =>
+      isEnglish ? 'Image saved to $path' : 'Imagen guardada en $path';
+
+  static String shareCardFooter(String date) => isEnglish
+      ? 'Shared on $date'
+      : 'Compartido el $date';
+
+  static String shareText(String name, String dex) => isEnglish
+      ? '$name ($dex) — Pokédex'
+      : '$name ($dex) — Pokédex';
+
   // -------------------------------- Cobertura ------------------------------
 
   static String catalogCoverage(int local, int? remote) =>
@@ -417,6 +438,20 @@ final class AppStrings {
         ),
 
         'imageUnavailable': ('Imagen no disponible', 'Image unavailable'),
+
+        'share': ('Compartir', 'Share'),
+        'shareCardLegendary': ('Legendario', 'Legendary'),
+        'shareCardMythical': ('Mítico', 'Mythical'),
+        'sharePreparing': ('Preparando la imagen…', 'Preparing the image…'),
+        'shareFailed': (
+          'No se pudo generar la imagen',
+          'Could not generate the image',
+        ),
+        'shareUnavailable': (
+          'Compartir no está disponible en este dispositivo',
+          'Sharing is not available on this device',
+        ),
+        'shareDismiss': ('Entendido', 'Got it'),
 
         'detailStats': ('Estadísticas', 'Stats'),
         'detailAbilities': ('Habilidades', 'Abilities'),
