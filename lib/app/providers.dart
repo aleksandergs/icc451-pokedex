@@ -71,7 +71,9 @@ class AppDependencies {
       local: local,
     );
 
-    final TriviaRepository triviaRepository = TriviaRepositoryImpl(database: database);
+    final TriviaRepository triviaRepository = TriviaRepositoryImpl(
+      database: database,
+    );
 
     final ConnectivityMonitor monitor = ConnectivityMonitor();
     final SyncService syncService = SyncService(
@@ -275,4 +277,3 @@ final StreamProvider<List<TriviaAchievement>> triviaAchievementsProvider =
     StreamProvider<List<TriviaAchievement>>(
       (Ref ref) => ref.watch(triviaRepositoryProvider).watchAchievements(),
     );
-

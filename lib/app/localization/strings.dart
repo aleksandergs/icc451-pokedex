@@ -199,4 +199,49 @@ abstract final class AppStrings {
   static const String triviaUnlockedTitle = 'Logro desbloqueado';
   static const String triviaNewGame = 'Nueva partida';
   static const String triviaError = 'No se pudo cargar la partida';
+
+  static const String settingsTab = 'Ajustes';
+
+  static const String settingsData = 'Datos en el dispositivo';
+  static const String settingsDataMessage =
+      'La aplicación siempre lee de esta base local: el servicio solo la '
+      'mantiene actualizada.';
+  static const String settingsRecords = 'Registros guardados';
+  static const String settingsLastSync = 'Última sincronización';
+  static const String settingsNeverSynced = 'sin sincronizar';
+
+  static const String settingsSyncNow = 'Sincronizar ahora';
+  static const String settingsSyncNowDone = 'Catálogo sincronizado';
+  static const String settingsDownloadAll = 'Descargar catálogo completo';
+  static const String settingsDownloading = 'Descargando catálogo…';
+
+  static const String settingsIntegrity = 'Integridad de los datos';
+  static const String settingsIntegrityMessage =
+      'Compara cada fila con el hash guardado y restaura desde el servicio las '
+      'que se hayan alterado por fuera de la aplicación. Los favoritos, el '
+      'ranking y los logros no se tocan.';
+  static const String settingsCheckIntegrity = 'Comprobar ahora';
+  static const String settingsIntegrityClean = 'Todo coincide con lo guardado';
+  static String settingsIntegrityRestored(int count) =>
+      count == 1 ? '1 registro restaurado' : '$count registros restaurados';
+
+  static const String settingsAppearance = 'Apariencia';
+  static const String settingsThemeSystem = 'Sistema';
+  static const String settingsThemeLight = 'Claro';
+  static const String settingsThemeDark = 'Oscuro';
+
+  static const String settingsDiagnostics = 'Diagnóstico';
+  static const String settingsSimulateOutage = 'Simular caída del servicio';
+  static const String settingsSimulateOutageMessage =
+      'Con red activa, toda consulta falla como si la API no respondiera. Sirve '
+      'para demostrar el estado «Servicio no disponible» y que los datos locales '
+      'siguen disponibles.';
+  static const String settingsRecheck = 'Comprobar el servicio';
+  static const String settingsClearCache = 'Borrar caché';
+  static const String settingsCleared = 'Caché borrada';
+
+  static const String settingsAbout = 'Acerca de';
+  static const String settingsVersion = 'Versión';
+  static const String settingsLayers =
+      'Arquitectura en capas: presentación, dominio, datos y núcleo.';
 }

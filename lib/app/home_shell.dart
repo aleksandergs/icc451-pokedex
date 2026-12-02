@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/localization/strings.dart';
 import '../features/favorites/presentation/favorites_page.dart';
 import '../features/pokemon/presentation/catalog_page.dart';
+import '../features/settings/presentation/settings_page.dart';
 import '../features/trivia/presentation/trivia_page.dart';
 
 /// Contenedor de las pantallas principales
@@ -29,6 +30,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           HeroMode(enabled: _index == 0, child: const CatalogPage()),
           HeroMode(enabled: _index == 1, child: const FavoritesPage()),
           HeroMode(enabled: _index == 2, child: const TriviaPage()),
+          HeroMode(enabled: _index == 3, child: const SettingsPage()),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -49,6 +51,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Icon(Icons.question_mark_outlined),
             selectedIcon: Icon(Icons.question_mark),
             label: AppStrings.triviaTab,
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            selectedIcon: Icon(Icons.settings),
+            label: AppStrings.settingsTab,
           ),
         ],
       ),

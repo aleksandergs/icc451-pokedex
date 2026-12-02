@@ -113,13 +113,6 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
 
           const ViewModeButton(),
 
-          /// Borra la cache local para probar la descarga remota -> local.
-          IconButton(
-            tooltip: AppStrings.clearCache,
-            onPressed: () => _confirmClearCache(context, ref),
-            icon: const Icon(Icons.delete_sweep_outlined),
-          ),
-
           const ThemeModeButton(),
 
           /// Boton de actualizacion de la primera pagina
@@ -382,32 +375,4 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
             ? Icons.storage_outlined
             : Icons.cloud_off_outlined,
       );
-
-  Future<void> _confirmClearCache(BuildContext context, WidgetRef ref) async {
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        title: const Text(AppStrings.clearCacheTitle),
-        content: const Text(AppStrings.clearCacheMessage),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text(AppStrings.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text(AppStrings.clearCacheConfirm),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    await ref.read(catalogProvider.notifier).clearCache();
-    if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text(AppStrings.cacheCleared)));
-    }
-  }
 }
