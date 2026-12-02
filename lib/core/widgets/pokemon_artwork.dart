@@ -9,17 +9,20 @@ import '../network/pokeapi_urls.dart';
 /// Imagen de un Pokemon con cache en disco y recurso de respaldo.
 /// La cadena de respaldo es artwork oficial -> sprite -> icono de imagen no disponible.
 /// Con [shiny] se intenta primero el artwork shiny y se degrada al normal
+/// Con [silhouette] la imagen se pinta como una silueta opaca
 class PokemonArtwork extends StatefulWidget {
   const PokemonArtwork({
     required this.pokemonId,
     this.size,
     this.shiny = false,
+    this.silhouette = false,
     super.key,
   });
 
   final int pokemonId;
   final double? size;
   final bool shiny;
+  final bool silhouette;
 
   @override
   State<PokemonArtwork> createState() => _PokemonArtworkState();
@@ -80,7 +83,7 @@ class _PokemonArtworkState extends State<PokemonArtwork> {
             return _ImageFallback(size: side);
           }
 
-          return Image.file(
+          final Widget image = Image.file(
             File(path),
             width: side,
             height: side,
@@ -90,6 +93,17 @@ class _PokemonArtworkState extends State<PokemonArtwork> {
               Object error,
               StackTrace? stackTrace,
             ) => _ImageFallback(size: side),
+          );
+
+          /// `srcIn` respeta el canal alfa del PNG: queda la silueta con el
+          /// fondo transparente, sin pintar el rectángulo completo
+          if (!widget.silhouette) return image;
+          return ColorFiltered(
+            colorFilter: ColorFilter.mode(
+              Theme.of(context).colorScheme.onSurface,
+              BlendMode.srcIn,
+            ),
+            child: image,
           );
         },
       ),

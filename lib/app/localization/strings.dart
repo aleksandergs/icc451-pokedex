@@ -160,4 +160,43 @@ abstract final class AppStrings {
     'speed' => 'Velocidad',
     _ => key,
   };
+
+  static const String triviaTab = 'Trivia';
+  static const String triviaStart = 'Jugar';
+  static const String triviaPlayAgain = 'Jugar otra vez';
+  static const String triviaPreparing = 'Preparando la partida…';
+  static const String triviaWhatIsIt = '¿Quién es este Pokémon?';
+
+  static const String triviaNotEnoughTitle = 'Aún no puedes jugar';
+  static String triviaNotEnoughMessage(int minimum) =>
+      'La trivia usa solo los Pokémon guardados en el dispositivo. '
+      'Necesitas al menos $minimum y ahora hay menos: descarga el catálogo '
+      'con conexión y vuelve a intentarlo.';
+
+  static String triviaQuestionOf(int current, int total) =>
+      'Pregunta $current de $total';
+  static String triviaSeconds(int value) => '$value s';
+
+  static const String triviaScore = 'Puntos';
+  static const String triviaStreak = 'Racha';
+  static const String triviaAccuracy = 'Aciertos';
+  static const String triviaCorrect = '¡Correcto!';
+  static const String triviaWrong = 'No era ese';
+  static const String triviaTimeUp = 'Se acabó el tiempo';
+  static String triviaCorrectAnswer(String label) => 'Era $label';
+
+  static const String triviaNext = 'Siguiente';
+  static const String triviaFinish = 'Ver resultado';
+  static const String triviaResultTitle = 'Partida terminada';
+  static const String triviaBestStreak = 'Mejor racha';
+
+  static const String triviaRanking = 'Mejores partidas';
+  static const String triviaRankingEmpty = 'Todavía no hay partidas guardadas';
+  static const String triviaAchievements = 'Logros';
+  static const String triviaAchievementsEmpty =
+      'Aún no has desbloqueado ningún logro';
+
+  static const String triviaUnlockedTitle = 'Logro desbloqueado';
+  static const String triviaNewGame = 'Nueva partida';
+  static const String triviaError = 'No se pudo cargar la partida';
 }

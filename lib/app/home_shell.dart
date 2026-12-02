@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app/localization/strings.dart';
 import '../features/favorites/presentation/favorites_page.dart';
 import '../features/pokemon/presentation/catalog_page.dart';
+import '../features/trivia/presentation/trivia_page.dart';
 
 /// Contenedor de las pantallas principales
 class HomeShell extends ConsumerStatefulWidget {
@@ -27,6 +28,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         children: <Widget>[
           HeroMode(enabled: _index == 0, child: const CatalogPage()),
           HeroMode(enabled: _index == 1, child: const FavoritesPage()),
+          HeroMode(enabled: _index == 2, child: const TriviaPage()),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -42,6 +44,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             icon: Icon(Icons.favorite_border),
             selectedIcon: Icon(Icons.favorite),
             label: AppStrings.favoritesTab,
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.question_mark_outlined),
+            selectedIcon: Icon(Icons.question_mark),
+            label: AppStrings.triviaTab,
           ),
         ],
       ),

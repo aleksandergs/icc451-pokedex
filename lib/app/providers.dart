@@ -19,6 +19,9 @@ import '../features/favorites/data/favorites_repository_impl.dart';
 import '../features/favorites/domain/favorites_repository.dart';
 import '../features/settings/data/preferences_store.dart';
 import '../features/settings/domain/view_mode.dart';
+import '../features/trivia/data/trivia_repository_impl.dart';
+import '../features/trivia/domain/trivia.dart';
+import '../features/trivia/domain/trivia_repository.dart';
 
 /// Dependencias de la app construidas en el arranque
 class AppDependencies {
@@ -29,6 +32,7 @@ class AppDependencies {
     required this.syncService,
     required this.pokemonRepository,
     required this.favoritesRepository,
+    required this.triviaRepository,
     required this.preferences,
   });
 
@@ -38,6 +42,7 @@ class AppDependencies {
   final SyncService syncService;
   final PokemonRepository pokemonRepository;
   final FavoritesRepository favoritesRepository;
+  final TriviaRepository triviaRepository;
   final PreferencesStore preferences;
 
   static Future<AppDependencies> create() async {
@@ -66,6 +71,8 @@ class AppDependencies {
       local: local,
     );
 
+    final TriviaRepository triviaRepository = TriviaRepositoryImpl(database: database);
+
     final ConnectivityMonitor monitor = ConnectivityMonitor();
     final SyncService syncService = SyncService(
       monitor: monitor,
@@ -83,6 +90,7 @@ class AppDependencies {
       syncService: syncService,
       pokemonRepository: pokemonRepository,
       favoritesRepository: favoritesRepository,
+      triviaRepository: triviaRepository,
       preferences: preferences,
     );
   }
@@ -247,3 +255,24 @@ final StreamProvider<List<PokemonSummary>> favoritesProvider =
     StreamProvider<List<PokemonSummary>>(
       (Ref ref) => ref.watch(favoritesRepositoryProvider).watchFavorites(),
     );
+
+final Provider<TriviaRepository> triviaRepositoryProvider =
+    Provider<TriviaRepository>(
+      (Ref ref) => ref.watch(appDependenciesProvider).triviaRepository,
+    );
+
+/// Cuantos Pokémon hay para jugar. Decide entre la pantalla de inicio y el aviso de catálogo insuficiente
+final FutureProvider<int> triviaAvailabilityProvider = FutureProvider<int>(
+  (Ref ref) => ref.watch(triviaRepositoryProvider).availableCount(),
+);
+
+final StreamProvider<List<TriviaResult>> triviaRankingProvider =
+    StreamProvider<List<TriviaResult>>(
+      (Ref ref) => ref.watch(triviaRepositoryProvider).watchRanking(),
+    );
+
+final StreamProvider<List<TriviaAchievement>> triviaAchievementsProvider =
+    StreamProvider<List<TriviaAchievement>>(
+      (Ref ref) => ref.watch(triviaRepositoryProvider).watchAchievements(),
+    );
+
