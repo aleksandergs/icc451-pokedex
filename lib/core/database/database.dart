@@ -61,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   /// Sin el pragma sqlite no borra en cascada
   @override
@@ -70,6 +70,7 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: (Migrator m, int from, int to) async {
       if (from < 2) await _upgradeToV2(m);
       if (from < 3) await _upgradeToV3(m);
+      if (from < 4) await _upgradeToV4(m);
     },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -78,35 +79,62 @@ class AppDatabase extends _$AppDatabase {
 
   /// v1 -> v2: columnas del detalle, estadísticas normalizadas y tabla de eficacia
   Future<void> _upgradeToV2(Migrator m) async {
-    const List<String> existing = <String>[
-      'id',
-      'name',
-      'species_id',
-      'pokedex_number',
-      'generation_id',
-      'generation_name',
-      'updated_at',
-      'types_json',
-    ];
-
-    for (final GeneratedColumn<Object> column in pokemon.$columns) {
-      if (existing.contains(column.name)) continue;
-      try {
-        await m.addColumn(pokemon, column);
-      } on Object catch (error) {
-        debugPrint('[Pokedex][migración] columna ${column.name}: $error');
-      }
-    }
-
-    await m.createTable(pokemonStat);
-    await m.createTable(typeEfficacy);
+    await _addMissingPokemonColumns(m);
+    await _createTableIfMissing(m, pokemonStat);
+    await _createTableIfMissing(m, typeEfficacy);
   }
 
   /// v2 -> v3: trivia y logros
   Future<void> _upgradeToV3(Migrator m) async {
-    await m.createTable(triviaResult);
-    await m.createTable(triviaAnswer);
-    await m.createTable(achievement);
+    await _createTableIfMissing(m, triviaResult);
+    await _createTableIfMissing(m, triviaAnswer);
+    await _createTableIfMissing(m, achievement);
+  }
+
+  /// v3 -> v4: repara bases que quedaron a medias
+  ///
+  /// Una migración anterior pudo marcar la versión como actual sin haber añadido
+  /// todas las columnas (el `addColumn` fallaba y el error se descartaba). Esta
+  /// pasada vuelve a comparar el esquema real con el declarado y añade lo que
+  /// falte, sin tocar los datos ya guardados.
+  Future<void> _upgradeToV4(Migrator m) async {
+    await _addMissingPokemonColumns(m);
+    await _createTableIfMissing(m, pokemonStat);
+    await _createTableIfMissing(m, typeEfficacy);
+    await _createTableIfMissing(m, triviaResult);
+    await _createTableIfMissing(m, triviaAnswer);
+    await _createTableIfMissing(m, achievement);
+  }
+
+  /// Añade a `pokemon` las columnas declaradas en el código que aún no existan
+  Future<void> _addMissingPokemonColumns(Migrator m) async {
+    final Set<String> existing = await _columnsOf('pokemon');
+
+    for (final GeneratedColumn<Object> column in pokemon.$columns) {
+      if (existing.contains(column.name)) continue;
+      await m.addColumn(pokemon, column);
+      debugPrint('[Pokedex][migración] columna añadida: ${column.name}');
+    }
+  }
+
+  /// `m.createTable` revienta si la tabla ya existe, y en una reparación puede existir perfectamente
+  Future<void> _createTableIfMissing(Migrator m, TableInfo<Table, dynamic> t) async {
+    if (await _tableExists(t.actualTableName)) return;
+    await m.createTable(t);
+  }
+
+  /// Columnas reales de [table] según SQLite
+  Future<Set<String>> _columnsOf(String table) async {
+    final List<QueryRow> rows = await customSelect('PRAGMA table_info($table)').get();
+    return rows.map((QueryRow row) => row.read<String>('name')).toSet();
+  }
+
+  Future<bool> _tableExists(String name) async {
+    final QueryRow? row = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: <Variable<Object>>[Variable<String>(name)],
+    ).getSingleOrNull();
+    return row != null;
   }
 
   @override

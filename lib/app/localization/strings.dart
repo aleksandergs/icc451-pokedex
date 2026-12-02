@@ -42,10 +42,10 @@ final class AppStrings {
   static String get online => _t('online');
   static String get offline => _t('offline');
   static String get serviceUnavailable => _t('serviceUnavailable');
+  static String get simulatedOutage => _t('simulatedOutage');
   static String get checking => _t('checking');
   static String get syncing => _t('syncing');
   static String get syncFailed => _t('syncFailed');
-  static String get simulateOutage => _t('simulateOutage');
   static String get refresh => _t('refresh');
 
   static String get errorTitle => _t('errorTitle');
@@ -346,6 +346,10 @@ final class AppStrings {
         'online': ('En línea', 'Online'),
         'offline': ('Sin conexión', 'Offline'),
         'serviceUnavailable': ('Servicio no disponible', 'Service unavailable'),
+        'simulatedOutage': (
+          'Servicio no disponible (simulado)',
+          'Service unavailable (simulated)',
+        ),
         'checking': ('Comprobando conexión…', 'Checking connection…'),
         'syncing': ('Sincronizando…', 'Syncing…'),
         'syncFailed': ('Última sincronización incompleta', 'Last sync incomplete'),

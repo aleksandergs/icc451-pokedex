@@ -17,7 +17,9 @@ class SyncService {
     this.syncVisibilityDelay = const Duration(milliseconds: 350),
     this.probeRetries = 1,
     this.probeRetryDelay = const Duration(milliseconds: 1500),
+    this.healthTimeout = const Duration(seconds: 6),
     this.healthQuery = kHealthQuery,
+    this.simulating,
     this.integrityCheck,
     this.integrityInterval = const Duration(seconds: 60),
   });
@@ -37,7 +39,12 @@ class SyncService {
   /// Espera entre reintentos de la comprobación de salud
   final Duration probeRetryDelay;
 
+  final Duration healthTimeout;
+
   final String healthQuery;
+
+  /// Indica si el interruptor de depuración está simulando una caída
+  final bool Function()? simulating;
 
   /// Comprobación de integridad del catálogo
   final Future<void> Function()? integrityCheck;
@@ -157,15 +164,16 @@ class SyncService {
     /// el siguiente intento lo volverá a marcar si falla
     final SyncActivity activity =
         service == ServiceStatus.online &&
-            _state.activity == SyncActivity.failed
-        ? SyncActivity.idle
-        : _state.activity;
+                _state.activity == SyncActivity.failed
+            ? SyncActivity.idle
+            : _state.activity;
 
     _emit(
       _state.copyWith(
         service: service,
         activity: activity,
         lastCheckedAt: DateTime.now(),
+        simulateOutage: simulating?.call() ?? false,
       ),
     );
   }
@@ -197,7 +205,7 @@ class SyncService {
 
   Future<bool> _ping() async {
     try {
-      await client.query(healthQuery);
+      await client.query(healthQuery, timeout: healthTimeout);
       return true;
     } on Object catch (error) {
       debugPrint('[Pokedex][sync] ping fallido: $error');

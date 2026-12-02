@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -147,12 +150,48 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
     _languageCode = ref.watch(localeProvider).languageCode;
     _generation++;
 
-    final CatalogPageResult page = await _trackedPage(
-      offset: 0,
-      limit: catalogPageSize,
-    );
-    return _stateFromPage(page, consumed: catalogPageSize);
+    /// Primero se lee SOLO la base local: la pantalla aparece de inmediato con lo
+    /// que haya guardado y no espera a la red para pintar.
+    CatalogState initial;
+    try {
+      final CatalogPageResult local = await _repository
+          .loadCatalogPage(
+            _filter,
+            offset: 0,
+            limit: catalogPageSize,
+            allowRemote: false,
+            languageCode: _languageCode,
+          )
+          .timeout(_loadTimeout);
+      initial = _stateFromPage(local, consumed: catalogPageSize);
+    } on Object catch (error) {
+      /// `build()` nunca debe quedar pendiente: si falla la lectura local se
+      /// devuelve un estado con el error para que la pantalla muestre el aviso y
+      /// el botón de reintentar en vez de un spinner sin fin.
+      final AppFailure failure = _asFailure(error);
+      debugPrint('[Pokedex][catalogo] carga local fallida: $failure');
+      initial = CatalogState(error: failure);
+    }
+
+    /// La sincronización con el servicio empieza después del primer frame, para
+    /// no retrasar la pintura ni modificar el provider mientras se construye.
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (!ref.mounted) return;
+      unawaited(refresh());
+    });
+
+    return initial;
   }
+
+  /// Tope duro para una lectura de página: por debajo hay timeouts de red, pero
+  /// un fallo en la base local o un futuro compartido atascado no deben dejar la
+  /// pantalla cargando indefinidamente.
+  static const Duration _loadTimeout = Duration(seconds: 45);
+
+  /// Cualquier excepción se traduce a un fallo del dominio
+  static AppFailure _asFailure(Object error) => error is AppFailure
+      ? error
+      : AppFailure(FailureType.unknown, message: '$error');
 
   /// Actualiza lo que el usuario ve: verifica contra el remoto las filas
   /// visibles (detección de alteraciones y cambios, OF-19) y vuelve a leer la
@@ -205,6 +244,19 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
           loadingMore: false,
           refreshError: true,
           error: error,
+        ),
+      );
+    } on Object catch (error) {
+      /// Mismo motivo que en `build()`: el `refreshing` debe apagarse siempre o
+      /// la pantalla se queda con el spinner para siempre.
+      if (generation != _generation) return;
+      debugPrint('[Pokedex][catalogo] refresh fallido: $error');
+      state = AsyncData<CatalogState>(
+        current.copyWith(
+          refreshing: false,
+          loadingMore: false,
+          refreshError: true,
+          error: _asFailure(error),
         ),
       );
     }
@@ -305,6 +357,15 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
       if (generation != _generation) return;
       state = AsyncData<CatalogState>(
         (state.value ?? current).copyWith(downloading: false, error: failure),
+      );
+    } on Object catch (error) {
+      if (generation != _generation) return;
+      debugPrint('[Pokedex][catalogo] descarga fallida: $error');
+      state = AsyncData<CatalogState>(
+        (state.value ?? current).copyWith(
+          downloading: false,
+          error: _asFailure(error),
+        ),
       );
     }
   }

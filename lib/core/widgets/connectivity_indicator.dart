@@ -30,7 +30,9 @@ class ConnectivityIndicator extends ConsumerWidget {
         style: _IndicatorStyle.offline,
       ),
       SyncState(service: ServiceStatus.unavailable) => (
-        label: AppStrings.serviceUnavailable,
+        label: state.simulateOutage
+            ? AppStrings.simulatedOutage
+            : AppStrings.serviceUnavailable,
         style: _IndicatorStyle.unavailable,
       ),
       _ => (label: AppStrings.checking, style: _IndicatorStyle.verifying),

@@ -27,9 +27,12 @@ class GraphQlClient {
   int get requestCount => _requestCounter;
 
   /// ejecuta una consulta y devuelve el objeto `data` de la respuesta.
+  /// [timeout] permite adelantar el corte en consultas baratas como el sondeo de
+  /// salud, que no deben esperar los 15 s de una consulta de datos.
   Future<Map<String, dynamic>> query(
     String document, {
     Map<String, dynamic>? variables,
+    Duration? timeout,
   }) async {
     if (_simulateOutage()) {
       throw const AppFailure(
@@ -55,15 +58,26 @@ class GraphQlClient {
             },
             body: body,
           )
-          .timeout(timeout);
+          .timeout(timeout ?? this.timeout);
     } on TimeoutException {
       throw const AppFailure(FailureType.timeout);
     } on SocketException catch (error) {
       throw AppFailure(FailureType.noConnection, message: error.message);
     } on http.ClientException catch (error) {
       throw AppFailure(FailureType.noConnection, message: error.message);
+    } on Object catch (error) {
+      /// En Android un fallo de TLS (`HandshakeException`) o de resolución no es
+      /// `SocketException`: se traduce aquí para que nunca escape una excepción
+      /// cruda hacia el dominio ni hacia la interfaz
+      throw AppFailure(FailureType.noConnection, message: '$error');
     }
 
+    if (response.statusCode == 429) {
+      throw const AppFailure(
+        FailureType.rateLimited,
+        message: 'HTTP 429',
+      );
+    }
     if (response.statusCode >= 400) {
       throw AppFailure(
         FailureType.serverError,
@@ -75,8 +89,10 @@ class GraphQlClient {
     try {
       decoded =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    } on FormatException catch (error) {
-      throw AppFailure(FailureType.responseError, message: error.message);
+    } on Object catch (error) {
+      /// `jsonDecode` lanza `FormatException`, pero el cast puede lanzar
+      /// `TypeError` si el cuerpo no es un objeto JSON
+      throw AppFailure(FailureType.responseError, message: '$error');
     }
 
     final dynamic errors = decoded['errors'];

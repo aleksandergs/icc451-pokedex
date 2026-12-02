@@ -79,6 +79,7 @@ class AppDependencies {
     final SyncService syncService = SyncService(
       monitor: monitor,
       client: client,
+      simulating: () => preferences.simulateOutage,
 
       /// el coordinador programa la comprobación de integridad al
       /// arrancar y cada minuto, sin que la UI tenga que recordarlo.

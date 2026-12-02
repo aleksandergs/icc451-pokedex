@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icc451_pokedex/features/pokemon/presentation/filters_sheet.dart';
@@ -362,13 +363,24 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
     FailureType.noConnection => AppStrings.errorOffline,
     FailureType.timeout => AppStrings.errorTimeout,
     FailureType.local => AppStrings.errorLocal,
+    FailureType.rateLimited => AppStrings.errorService,
     _ => AppStrings.errorService,
   };
+
+  /// En depuración se añade el detalle técnico: sin él, en el dispositivo solo
+  /// se ve "el servicio no respondió" y no hay forma de saber si fue TLS, DNS,
+  /// un 429 o el interruptor de simulación de caída.
+  String _detailFor(AppFailure failure) {
+    if (!kDebugMode) return _messageFor(failure);
+    final String? message = failure.message;
+    if (message == null || message.isEmpty) return _messageFor(failure);
+    return '${_messageFor(failure)}\n\n[$message]';
+  }
 
   Widget _errorView(WidgetRef ref, AppFailure failure, {VoidCallback? retry}) =>
       ErrorState(
         title: AppStrings.errorTitle,
-        message: _messageFor(failure),
+        message: _detailFor(failure),
         retryLabel: AppStrings.retry,
         onRetry: retry ?? () => ref.read(catalogProvider.notifier).refresh(),
         icon: failure.type == FailureType.local

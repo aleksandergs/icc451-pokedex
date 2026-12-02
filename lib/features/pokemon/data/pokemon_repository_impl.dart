@@ -329,7 +329,12 @@ class PokemonRepositoryImpl implements PokemonRepository {
       _remoteTotalFailed = true;
       _log('Total remoto no disponible: $error');
       return null;
+    } on Object catch (error) {
+      _remoteTotalFailed = true;
+      _log('Total remoto no disponible: $error');
+      return null;
     }
+
     return _remoteTotalCache;
   }
 
@@ -365,6 +370,12 @@ class PokemonRepositoryImpl implements PokemonRepository {
       return (rows: items.length, failure: null);
     } on AppFailure catch (failure) {
       return (rows: 0, failure: failure);
+    } on Object catch (error) {
+      _log('Índice: error inesperado: $error');
+      return (
+        rows: 0,
+        failure: AppFailure(FailureType.responseError, message: '$error'),
+      );
     }
   }
 

@@ -10,6 +10,7 @@ class SyncState {
     this.service = ServiceStatus.verifying,
     this.activity = SyncActivity.idle,
     this.lastCheckedAt,
+    this.simulateOutage = false,
   });
 
   /// Disponibilidad del servicio remoto
@@ -20,6 +21,8 @@ class SyncState {
 
   /// Momento de la última comprobación de salud
   final DateTime? lastCheckedAt;
+
+  final bool simulateOutage;
 
   bool get isVerifying => service == ServiceStatus.verifying;
 
@@ -43,9 +46,11 @@ class SyncState {
     ServiceStatus? service,
     SyncActivity? activity,
     DateTime? lastCheckedAt,
+    bool? simulateOutage,
   }) => SyncState(
     service: service ?? this.service,
     activity: activity ?? this.activity,
     lastCheckedAt: lastCheckedAt ?? this.lastCheckedAt,
+    simulateOutage: simulateOutage ?? this.simulateOutage,
   );
 }
