@@ -144,6 +144,14 @@ class PokemonDto {
       isLegendary: species['is_legendary'] as bool? ?? false,
       isMythical: species['is_mythical'] as bool? ?? false,
       stats: parseStats(node['pokemonstats']),
+
+      /// El índice trae las habilidades para que el filtro por habilidad
+      /// funcione sin haber abierto el detalle
+      abilities: ((node['pokemonabilities'] as List<dynamic>?) ??
+              const <dynamic>[])
+          .map((dynamic e) => parseAbility(asMap(e)))
+          .where((PokemonAbility ability) => ability.name.isNotEmpty)
+          .toList(growable: false),
       evolutionChainId: species['evolution_chain_id'] == null
           ? null
           : asInt(species['evolution_chain_id']),

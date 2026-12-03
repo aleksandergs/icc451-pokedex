@@ -159,3 +159,26 @@ class Achievement extends Table {
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{code};
 }
+
+/// Habilidad de un Pokémon.
+@DataClassName('PokemonAbilityRow')
+@TableIndex(name: 'idx_pokemon_ability_name', columns: {#abilityName})
+class PokemonAbilityTable extends Table {
+  @override
+  String get tableName => 'pokemon_ability';
+
+  IntColumn get pokemonId =>
+      integer().references(Pokemon, #id, onDelete: KeyAction.cascade)();
+
+  /// Slug de PokeAPI (`static`, `lightning-rod`…): es la clave del filtro
+  TextColumn get abilityName => text()();
+
+  TextColumn get nameEs => text().withDefault(const Constant(''))();
+  TextColumn get nameEn => text().withDefault(const Constant(''))();
+
+  IntColumn get isHidden => integer().withDefault(const Constant(0))();
+  IntColumn get slot => integer().withDefault(const Constant(1))();
+
+  @override
+  Set<Column<Object>> get primaryKey => <Column<Object>>{pokemonId, abilityName};
+}

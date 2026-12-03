@@ -224,6 +224,7 @@ class CatalogFilterNotifier extends StateNotifier<CatalogFilter> {
   void toggleType(String type) => update(state.toggleType(type));
   void toggleGeneration(int generation) =>
       update(state.toggleGeneration(generation));
+  void toggleAbility(String ability) => update(state.toggleAbility(ability));
   void setSort(PokemonSort sort) => update(state.copyWith(sort: sort));
   void clear() => update(state.clearSelection());
 }
@@ -243,6 +244,13 @@ final FutureProvider<List<PokeTypeOption>> availableTypesProvider =
 final FutureProvider<List<GenerationOption>> availableGenerationsProvider =
     FutureProvider.autoDispose<List<GenerationOption>>(
       (Ref ref) => ref.watch(pokemonRepositoryProvider).availableGenerations(),
+    );
+
+/// Habilidades disponibles en el catálogo local (RF-FIL-02). Se lee del catálogo
+/// para que la lista sea la misma con o sin conexión.
+final FutureProvider<List<AbilityOption>> availableAbilitiesProvider =
+    FutureProvider.autoDispose<List<AbilityOption>>(
+      (Ref ref) => ref.watch(pokemonRepositoryProvider).availableAbilities(),
     );
 
 final StreamProviderFamily<PokemonDetail?, int> detailProvider = StreamProvider

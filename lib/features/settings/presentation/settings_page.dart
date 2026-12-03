@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -30,7 +31,17 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void initState() {
     super.initState();
     _loadImageStats();
+
+    ImageStore.instance.revision.addListener(_onImagesChanged);
   }
+
+  @override
+  void dispose() {
+    ImageStore.instance.revision.removeListener(_onImagesChanged);
+    super.dispose();
+  }
+
+  void _onImagesChanged() => unawaited(_loadImageStats());
 
   Future<void> _loadImageStats() async {
     final ({int files, int bytes}) stats = await ImageStore.instance.stats();
@@ -126,12 +137,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
     /// El borrado de caché incluye las imágenes en disco, no solo las tablas
     await ImageStore.instance.clear();
+
+    PaintingBinding.instance.imageCache.clear();
+    PaintingBinding.instance.imageCache.clearLiveImages();
+
     await ref.read(catalogProvider.notifier).clearCache();
     if (!mounted) return;
     setState(() {
       _integrityMessage = null;
       _imageStats = null;
     });
+    await _loadImageStats();
+    if (!mounted) return;
     _snack(AppStrings.settingsCleared);
   }
 
@@ -226,7 +243,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       label: Text(AppStrings.settingsSyncNow),
                     ),
                     OutlinedButton.icon(
-                      onPressed: catalog.downloading || !canReach
+                      onPressed: catalog.downloading || catalog.refreshing || !canReach
                           ? null
                           : _downloadAll,
                       icon: const Icon(Icons.cloud_download_outlined),

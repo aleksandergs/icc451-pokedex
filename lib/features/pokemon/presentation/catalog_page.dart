@@ -279,11 +279,16 @@ class _CatalogPageState extends ConsumerState<CatalogPage> {
 
   Widget _buildFooter(WidgetRef ref, CatalogState state) {
     /// Descargar el catálogo completo solo tiene sentido si falta algo, el
-    /// servicio responde y no hay otra sincronización en curso.
+    /// servicio responde y no hay otra sincronización en curso. Durante una
+    /// sincronización el botón se deshabilita en vez de ignorar la pulsación
     final bool canReach =
         ref.watch(syncStateProvider).value?.canAttemptRemote ?? true;
     final bool canDownloadFull =
-        state.isPartial && canReach && !state.loadingMore;
+        state.isPartial &&
+        canReach &&
+        !state.loadingMore &&
+        !state.refreshing &&
+        !state.downloading;
 
     final Widget content;
     if (state.loadingMore) {

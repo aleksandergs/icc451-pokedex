@@ -62,6 +62,10 @@ abstract class PokemonRepository {
   /// Generaciones con cuántos Pokémon locales las cumplen
   Future<List<GenerationOption>> availableGenerations();
 
+  /// Habilidades presentes en el catálogo local, con cuántos Pokémon las
+  /// cumplen, de más a menos común
+  Future<List<AbilityOption>> availableAbilities();
+
   /// Descarga y persiste el detalle de un Pokémon
   Future<void> syncDetail(int pokemonId);
 
@@ -81,8 +85,7 @@ abstract class PokemonRepository {
   });
 
   /// Sincroniza el indice del catálogo (remoto → local) en lotes de
-  /// [catalogIndexBatchSize] filas. Devuelve cuántas filas se indexaron
-  Future<int> syncCatalogIndex({int batches = 1});
+  Future<int> syncCatalogIndex({int batches = 1, bool repair = false});
 
   /// Elimina el catalogo local para poder probar la descarga desde cero.
   Future<void> clearCatalog();

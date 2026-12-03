@@ -6,6 +6,7 @@ import 'package:icc451_pokedex/features/pokemon/domain/catalog_filter.dart';
 
 import '../../../core/database/database.dart';
 import '../../../core/database/tables.dart';
+import '../domain/filter_options.dart';
 import '../domain/pokemon.dart';
 import 'pokemon_dto.dart';
 
@@ -63,6 +64,18 @@ class PokemonLocalDataSource {
       vars.addAll(filter.generations.map((int g) => Variable<int>(g)));
     }
 
+    if (filter.abilities.isNotEmpty) {
+      final String placeholders = List<String>.filled(
+        filter.abilities.length,
+        '?',
+      ).join(', ');
+      where.write(
+        ' AND EXISTS (SELECT 1 FROM pokemon_ability pa '
+        'WHERE pa.pokemon_id = p.id AND pa.ability_name IN ($placeholders))',
+      );
+      vars.addAll(filter.abilities.map((String a) => Variable<String>(a)));
+    }
+
     return (where: where.toString(), vars: vars);
   }
 
@@ -115,6 +128,7 @@ class PokemonLocalDataSource {
             _db.favorite,
             _db.pokemonType,
             _db.typeTable,
+            _db.pokemonAbilityTable,
           },
         )
         .get();
@@ -134,6 +148,7 @@ class PokemonLocalDataSource {
             _db.pokemon,
             _db.pokemonType,
             _db.typeTable,
+            _db.pokemonAbilityTable,
           },
         )
         .getSingle();
@@ -543,6 +558,31 @@ class PokemonLocalDataSource {
           );
         }
 
+        /// Las habilidades se normalizan para que el filtro pueda resolverlas en
+        /// SQL. Solo se reescriben cuando el DTO las trae: una actualización
+        /// parcial del índice no debe borrar las que ya se conocían
+        if (dto.abilities.isNotEmpty) {
+          batch.deleteWhere(
+            _db.pokemonAbilityTable,
+            (PokemonAbilityTable t) => t.pokemonId.equals(dto.id),
+          );
+          for (int i = 0; i < dto.abilities.length; i++) {
+            final PokemonAbility ability = dto.abilities[i];
+            batch.insert(
+              _db.pokemonAbilityTable,
+              PokemonAbilityRow(
+                pokemonId: dto.id,
+                abilityName: ability.name,
+                nameEs: ability.nameEs,
+                nameEn: ability.nameEn,
+                isHidden: ability.isHidden ? 1 : 0,
+                slot: i + 1,
+              ),
+              mode: InsertMode.insertOrReplace,
+            );
+          }
+        }
+
         batch.deleteWhere(
           _db.pokemonStat,
           (PokemonStat t) => t.pokemonId.equals(dto.id),
@@ -598,6 +638,7 @@ class PokemonLocalDataSource {
   Future<void> clearCatalog() async {
     await _db.transaction(() async {
       await _db.delete(_db.pokemonType).go();
+      await _db.delete(_db.pokemonAbilityTable).go();
       await _db.delete(_db.favorite).go();
       await _db.delete(_db.pokemon).go();
       await _db.delete(_db.typeTable).go();
@@ -645,6 +686,36 @@ class PokemonLocalDataSource {
       for (final QueryRow row in rows)
         row.read<int>('generation_id'): row.read<int>('c'),
     };
+  }
+
+  /// Habilidades locales con cuántos Pokémon las tienen, de más a menos común
+  Future<List<AbilityOption>> abilityCounts() async {
+    final List<QueryRow> rows = await _db
+        .customSelect(
+          'SELECT pa.ability_name AS name, '
+          "MIN(COALESCE(NULLIF(pa.name_es, ''), pa.ability_name)) AS name_es, "
+          "MIN(COALESCE(NULLIF(pa.name_en, ''), pa.ability_name)) AS name_en, "
+          'COUNT(*) AS c '
+          'FROM pokemon_ability pa '
+          'JOIN pokemon p ON p.id = pa.pokemon_id AND p.is_default = 1 '
+          'GROUP BY pa.ability_name '
+          'ORDER BY c DESC, pa.ability_name ASC',
+          readsFrom: <ResultSetImplementation<HasResultSet, dynamic>>{
+            _db.pokemonAbilityTable,
+            _db.pokemon,
+          },
+        )
+        .get();
+    return rows
+        .map(
+          (QueryRow row) => AbilityOption(
+            name: row.read<String>('name'),
+            nameEs: row.read<String>('name_es'),
+            nameEn: row.read<String>('name_en'),
+            localCount: row.read<int>('c'),
+          ),
+        )
+        .toList(growable: false);
   }
 }
 

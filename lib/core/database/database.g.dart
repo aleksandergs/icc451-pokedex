@@ -4324,6 +4324,418 @@ class AchievementCompanion extends UpdateCompanion<AchievementData> {
   }
 }
 
+class $PokemonAbilityTableTable extends PokemonAbilityTable
+    with TableInfo<$PokemonAbilityTableTable, PokemonAbilityRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PokemonAbilityTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pokemonIdMeta = const VerificationMeta(
+    'pokemonId',
+  );
+  @override
+  late final GeneratedColumn<int> pokemonId = GeneratedColumn<int>(
+    'pokemon_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pokemon (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _abilityNameMeta = const VerificationMeta(
+    'abilityName',
+  );
+  @override
+  late final GeneratedColumn<String> abilityName = GeneratedColumn<String>(
+    'ability_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameEsMeta = const VerificationMeta('nameEs');
+  @override
+  late final GeneratedColumn<String> nameEs = GeneratedColumn<String>(
+    'name_es',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _nameEnMeta = const VerificationMeta('nameEn');
+  @override
+  late final GeneratedColumn<String> nameEn = GeneratedColumn<String>(
+    'name_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _isHiddenMeta = const VerificationMeta(
+    'isHidden',
+  );
+  @override
+  late final GeneratedColumn<int> isHidden = GeneratedColumn<int>(
+    'is_hidden',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    pokemonId,
+    abilityName,
+    nameEs,
+    nameEn,
+    isHidden,
+    slot,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pokemon_ability';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PokemonAbilityRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pokemon_id')) {
+      context.handle(
+        _pokemonIdMeta,
+        pokemonId.isAcceptableOrUnknown(data['pokemon_id']!, _pokemonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pokemonIdMeta);
+    }
+    if (data.containsKey('ability_name')) {
+      context.handle(
+        _abilityNameMeta,
+        abilityName.isAcceptableOrUnknown(
+          data['ability_name']!,
+          _abilityNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_abilityNameMeta);
+    }
+    if (data.containsKey('name_es')) {
+      context.handle(
+        _nameEsMeta,
+        nameEs.isAcceptableOrUnknown(data['name_es']!, _nameEsMeta),
+      );
+    }
+    if (data.containsKey('name_en')) {
+      context.handle(
+        _nameEnMeta,
+        nameEn.isAcceptableOrUnknown(data['name_en']!, _nameEnMeta),
+      );
+    }
+    if (data.containsKey('is_hidden')) {
+      context.handle(
+        _isHiddenMeta,
+        isHidden.isAcceptableOrUnknown(data['is_hidden']!, _isHiddenMeta),
+      );
+    }
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {pokemonId, abilityName};
+  @override
+  PokemonAbilityRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PokemonAbilityRow(
+      pokemonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pokemon_id'],
+      )!,
+      abilityName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ability_name'],
+      )!,
+      nameEs: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_es'],
+      )!,
+      nameEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name_en'],
+      )!,
+      isHidden: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_hidden'],
+      )!,
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+    );
+  }
+
+  @override
+  $PokemonAbilityTableTable createAlias(String alias) {
+    return $PokemonAbilityTableTable(attachedDatabase, alias);
+  }
+}
+
+class PokemonAbilityRow extends DataClass
+    implements Insertable<PokemonAbilityRow> {
+  final int pokemonId;
+
+  /// Slug de PokeAPI (`static`, `lightning-rod`…): es la clave del filtro
+  final String abilityName;
+  final String nameEs;
+  final String nameEn;
+  final int isHidden;
+  final int slot;
+  const PokemonAbilityRow({
+    required this.pokemonId,
+    required this.abilityName,
+    required this.nameEs,
+    required this.nameEn,
+    required this.isHidden,
+    required this.slot,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pokemon_id'] = Variable<int>(pokemonId);
+    map['ability_name'] = Variable<String>(abilityName);
+    map['name_es'] = Variable<String>(nameEs);
+    map['name_en'] = Variable<String>(nameEn);
+    map['is_hidden'] = Variable<int>(isHidden);
+    map['slot'] = Variable<int>(slot);
+    return map;
+  }
+
+  PokemonAbilityTableCompanion toCompanion(bool nullToAbsent) {
+    return PokemonAbilityTableCompanion(
+      pokemonId: Value(pokemonId),
+      abilityName: Value(abilityName),
+      nameEs: Value(nameEs),
+      nameEn: Value(nameEn),
+      isHidden: Value(isHidden),
+      slot: Value(slot),
+    );
+  }
+
+  factory PokemonAbilityRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PokemonAbilityRow(
+      pokemonId: serializer.fromJson<int>(json['pokemonId']),
+      abilityName: serializer.fromJson<String>(json['abilityName']),
+      nameEs: serializer.fromJson<String>(json['nameEs']),
+      nameEn: serializer.fromJson<String>(json['nameEn']),
+      isHidden: serializer.fromJson<int>(json['isHidden']),
+      slot: serializer.fromJson<int>(json['slot']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'pokemonId': serializer.toJson<int>(pokemonId),
+      'abilityName': serializer.toJson<String>(abilityName),
+      'nameEs': serializer.toJson<String>(nameEs),
+      'nameEn': serializer.toJson<String>(nameEn),
+      'isHidden': serializer.toJson<int>(isHidden),
+      'slot': serializer.toJson<int>(slot),
+    };
+  }
+
+  PokemonAbilityRow copyWith({
+    int? pokemonId,
+    String? abilityName,
+    String? nameEs,
+    String? nameEn,
+    int? isHidden,
+    int? slot,
+  }) => PokemonAbilityRow(
+    pokemonId: pokemonId ?? this.pokemonId,
+    abilityName: abilityName ?? this.abilityName,
+    nameEs: nameEs ?? this.nameEs,
+    nameEn: nameEn ?? this.nameEn,
+    isHidden: isHidden ?? this.isHidden,
+    slot: slot ?? this.slot,
+  );
+  PokemonAbilityRow copyWithCompanion(PokemonAbilityTableCompanion data) {
+    return PokemonAbilityRow(
+      pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
+      abilityName: data.abilityName.present
+          ? data.abilityName.value
+          : this.abilityName,
+      nameEs: data.nameEs.present ? data.nameEs.value : this.nameEs,
+      nameEn: data.nameEn.present ? data.nameEn.value : this.nameEn,
+      isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
+      slot: data.slot.present ? data.slot.value : this.slot,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonAbilityRow(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('abilityName: $abilityName, ')
+          ..write('nameEs: $nameEs, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('slot: $slot')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(pokemonId, abilityName, nameEs, nameEn, isHidden, slot);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PokemonAbilityRow &&
+          other.pokemonId == this.pokemonId &&
+          other.abilityName == this.abilityName &&
+          other.nameEs == this.nameEs &&
+          other.nameEn == this.nameEn &&
+          other.isHidden == this.isHidden &&
+          other.slot == this.slot);
+}
+
+class PokemonAbilityTableCompanion extends UpdateCompanion<PokemonAbilityRow> {
+  final Value<int> pokemonId;
+  final Value<String> abilityName;
+  final Value<String> nameEs;
+  final Value<String> nameEn;
+  final Value<int> isHidden;
+  final Value<int> slot;
+  final Value<int> rowid;
+  const PokemonAbilityTableCompanion({
+    this.pokemonId = const Value.absent(),
+    this.abilityName = const Value.absent(),
+    this.nameEs = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.isHidden = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PokemonAbilityTableCompanion.insert({
+    required int pokemonId,
+    required String abilityName,
+    this.nameEs = const Value.absent(),
+    this.nameEn = const Value.absent(),
+    this.isHidden = const Value.absent(),
+    this.slot = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : pokemonId = Value(pokemonId),
+       abilityName = Value(abilityName);
+  static Insertable<PokemonAbilityRow> custom({
+    Expression<int>? pokemonId,
+    Expression<String>? abilityName,
+    Expression<String>? nameEs,
+    Expression<String>? nameEn,
+    Expression<int>? isHidden,
+    Expression<int>? slot,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (pokemonId != null) 'pokemon_id': pokemonId,
+      if (abilityName != null) 'ability_name': abilityName,
+      if (nameEs != null) 'name_es': nameEs,
+      if (nameEn != null) 'name_en': nameEn,
+      if (isHidden != null) 'is_hidden': isHidden,
+      if (slot != null) 'slot': slot,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PokemonAbilityTableCompanion copyWith({
+    Value<int>? pokemonId,
+    Value<String>? abilityName,
+    Value<String>? nameEs,
+    Value<String>? nameEn,
+    Value<int>? isHidden,
+    Value<int>? slot,
+    Value<int>? rowid,
+  }) {
+    return PokemonAbilityTableCompanion(
+      pokemonId: pokemonId ?? this.pokemonId,
+      abilityName: abilityName ?? this.abilityName,
+      nameEs: nameEs ?? this.nameEs,
+      nameEn: nameEn ?? this.nameEn,
+      isHidden: isHidden ?? this.isHidden,
+      slot: slot ?? this.slot,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (pokemonId.present) {
+      map['pokemon_id'] = Variable<int>(pokemonId.value);
+    }
+    if (abilityName.present) {
+      map['ability_name'] = Variable<String>(abilityName.value);
+    }
+    if (nameEs.present) {
+      map['name_es'] = Variable<String>(nameEs.value);
+    }
+    if (nameEn.present) {
+      map['name_en'] = Variable<String>(nameEn.value);
+    }
+    if (isHidden.present) {
+      map['is_hidden'] = Variable<int>(isHidden.value);
+    }
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PokemonAbilityTableCompanion(')
+          ..write('pokemonId: $pokemonId, ')
+          ..write('abilityName: $abilityName, ')
+          ..write('nameEs: $nameEs, ')
+          ..write('nameEn: $nameEn, ')
+          ..write('isHidden: $isHidden, ')
+          ..write('slot: $slot, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4337,6 +4749,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TriviaResultTable triviaResult = $TriviaResultTable(this);
   late final $TriviaAnswerTable triviaAnswer = $TriviaAnswerTable(this);
   late final $AchievementTable achievement = $AchievementTable(this);
+  late final $PokemonAbilityTableTable pokemonAbilityTable =
+      $PokemonAbilityTableTable(this);
   late final Index idxPokemonName = Index(
     'idx_pokemon_name',
     'CREATE INDEX idx_pokemon_name ON pokemon (name)',
@@ -4365,6 +4779,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_trivia_answer_result',
     'CREATE INDEX idx_trivia_answer_result ON trivia_answer (result_id)',
   );
+  late final Index idxPokemonAbilityName = Index(
+    'idx_pokemon_ability_name',
+    'CREATE INDEX idx_pokemon_ability_name ON pokemon_ability (ability_name)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4380,6 +4798,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     triviaResult,
     triviaAnswer,
     achievement,
+    pokemonAbilityTable,
     idxPokemonName,
     idxPokemonDex,
     idxPokemonSpecies,
@@ -4387,6 +4806,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxPokemonTotal,
     idxPokemonTypeType,
     idxTriviaAnswerResult,
+    idxPokemonAbilityName,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4424,6 +4844,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('trivia_answer', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'pokemon',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('pokemon_ability', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -4548,6 +4975,27 @@ final class $$PokemonTableReferences
     ).filter((f) => f.pokemonId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_pokemonStatRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PokemonAbilityTableTable, List<PokemonAbilityRow>>
+  _pokemonAbilityTableRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.pokemonAbilityTable,
+        aliasName: 'pokemon__id__pokemon_ability__pokemon_id',
+      );
+
+  $$PokemonAbilityTableTableProcessedTableManager get pokemonAbilityTableRefs {
+    final manager = $$PokemonAbilityTableTableTableManager(
+      $_db,
+      $_db.pokemonAbilityTable,
+    ).filter((f) => f.pokemonId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _pokemonAbilityTableRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4784,6 +5232,31 @@ class $$PokemonTableFilterComposer
           }) => $$PokemonStatTableFilterComposer(
             $db: $db,
             $table: $db.pokemonStat,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> pokemonAbilityTableRefs(
+    Expression<bool> Function($$PokemonAbilityTableTableFilterComposer f) f,
+  ) {
+    final $$PokemonAbilityTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pokemonAbilityTable,
+      getReferencedColumn: (t) => t.pokemonId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonAbilityTableTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemonAbilityTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5171,6 +5644,32 @@ class $$PokemonTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> pokemonAbilityTableRefs<T extends Object>(
+    Expression<T> Function($$PokemonAbilityTableTableAnnotationComposer a) f,
+  ) {
+    final $$PokemonAbilityTableTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.pokemonAbilityTable,
+          getReferencedColumn: (t) => t.pokemonId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PokemonAbilityTableTableAnnotationComposer(
+                $db: $db,
+                $table: $db.pokemonAbilityTable,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$PokemonTableTableManager
@@ -5190,6 +5689,7 @@ class $$PokemonTableTableManager
             bool pokemonTypeRefs,
             bool favoriteRefs,
             bool pokemonStatRefs,
+            bool pokemonAbilityTableRefs,
           })
         > {
   $$PokemonTableTableManager(_$AppDatabase db, $PokemonTable table)
@@ -5348,6 +5848,7 @@ class $$PokemonTableTableManager
                 pokemonTypeRefs = false,
                 favoriteRefs = false,
                 pokemonStatRefs = false,
+                pokemonAbilityTableRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5355,6 +5856,7 @@ class $$PokemonTableTableManager
                     if (pokemonTypeRefs) db.pokemonType,
                     if (favoriteRefs) db.favorite,
                     if (pokemonStatRefs) db.pokemonStat,
+                    if (pokemonAbilityTableRefs) db.pokemonAbilityTable,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -5419,6 +5921,26 @@ class $$PokemonTableTableManager
                           referencedColumn: 'pokemon_id',
                           typedResults: items,
                         ),
+                      if (pokemonAbilityTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          PokemonData,
+                          $PokemonTable,
+                          PokemonAbilityRow,
+                          $PokemonAbilityTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PokemonTableReferences
+                              ._pokemonAbilityTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PokemonTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonAbilityTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pokemon_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5443,6 +5965,7 @@ typedef $$PokemonTableProcessedTableManager =
         bool pokemonTypeRefs,
         bool favoriteRefs,
         bool pokemonStatRefs,
+        bool pokemonAbilityTableRefs,
       })
     >;
 typedef $$TypeTableTableCreateCompanionBuilder = TypeTableCompanion Function({
@@ -7751,6 +8274,361 @@ typedef $$AchievementTableProcessedTableManager =
       AchievementData,
       PrefetchHooks Function()
     >;
+typedef $$PokemonAbilityTableTableCreateCompanionBuilder =
+    PokemonAbilityTableCompanion Function({
+      required int pokemonId,
+      required String abilityName,
+      Value<String> nameEs,
+      Value<String> nameEn,
+      Value<int> isHidden,
+      Value<int> slot,
+      Value<int> rowid,
+    });
+typedef $$PokemonAbilityTableTableUpdateCompanionBuilder =
+    PokemonAbilityTableCompanion Function({
+      Value<int> pokemonId,
+      Value<String> abilityName,
+      Value<String> nameEs,
+      Value<String> nameEn,
+      Value<int> isHidden,
+      Value<int> slot,
+      Value<int> rowid,
+    });
+
+final class $$PokemonAbilityTableTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PokemonAbilityTableTable,
+          PokemonAbilityRow
+        > {
+  $$PokemonAbilityTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PokemonTable _pokemonIdTable(_$AppDatabase db) =>
+      db.pokemon.createAlias('pokemon_ability__pokemon_id__pokemon__id');
+
+  $$PokemonTableProcessedTableManager get pokemonId {
+    final $_column = $_itemColumn<int>('pokemon_id')!;
+
+    final manager = $$PokemonTableTableManager(
+      $_db,
+      $_db.pokemon,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pokemonIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PokemonAbilityTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PokemonAbilityTableTable> {
+  $$PokemonAbilityTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get abilityName => $composableBuilder(
+    column: $table.abilityName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameEs => $composableBuilder(
+    column: $table.nameEs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PokemonTableFilterComposer get pokemonId {
+    final $$PokemonTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemon,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableFilterComposer(
+            $db: $db,
+            $table: $db.pokemon,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonAbilityTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PokemonAbilityTableTable> {
+  $$PokemonAbilityTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get abilityName => $composableBuilder(
+    column: $table.abilityName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameEs => $composableBuilder(
+    column: $table.nameEs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nameEn => $composableBuilder(
+    column: $table.nameEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get isHidden => $composableBuilder(
+    column: $table.isHidden,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PokemonTableOrderingComposer get pokemonId {
+    final $$PokemonTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemon,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableOrderingComposer(
+            $db: $db,
+            $table: $db.pokemon,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonAbilityTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PokemonAbilityTableTable> {
+  $$PokemonAbilityTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get abilityName => $composableBuilder(
+    column: $table.abilityName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get nameEs =>
+      $composableBuilder(column: $table.nameEs, builder: (column) => column);
+
+  GeneratedColumn<String> get nameEn =>
+      $composableBuilder(column: $table.nameEn, builder: (column) => column);
+
+  GeneratedColumn<int> get isHidden =>
+      $composableBuilder(column: $table.isHidden, builder: (column) => column);
+
+  GeneratedColumn<int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  $$PokemonTableAnnotationComposer get pokemonId {
+    final $$PokemonTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pokemonId,
+      referencedTable: $db.pokemon,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PokemonTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pokemon,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PokemonAbilityTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PokemonAbilityTableTable,
+          PokemonAbilityRow,
+          $$PokemonAbilityTableTableFilterComposer,
+          $$PokemonAbilityTableTableOrderingComposer,
+          $$PokemonAbilityTableTableAnnotationComposer,
+          $$PokemonAbilityTableTableCreateCompanionBuilder,
+          $$PokemonAbilityTableTableUpdateCompanionBuilder,
+          (PokemonAbilityRow, $$PokemonAbilityTableTableReferences),
+          PokemonAbilityRow,
+          PrefetchHooks Function({bool pokemonId})
+        > {
+  $$PokemonAbilityTableTableTableManager(
+    _$AppDatabase db,
+    $PokemonAbilityTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PokemonAbilityTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PokemonAbilityTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PokemonAbilityTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> pokemonId = const Value.absent(),
+                Value<String> abilityName = const Value.absent(),
+                Value<String> nameEs = const Value.absent(),
+                Value<String> nameEn = const Value.absent(),
+                Value<int> isHidden = const Value.absent(),
+                Value<int> slot = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonAbilityTableCompanion(
+                pokemonId: pokemonId,
+                abilityName: abilityName,
+                nameEs: nameEs,
+                nameEn: nameEn,
+                isHidden: isHidden,
+                slot: slot,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int pokemonId,
+                required String abilityName,
+                Value<String> nameEs = const Value.absent(),
+                Value<String> nameEn = const Value.absent(),
+                Value<int> isHidden = const Value.absent(),
+                Value<int> slot = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PokemonAbilityTableCompanion.insert(
+                pokemonId: pokemonId,
+                abilityName: abilityName,
+                nameEs: nameEs,
+                nameEn: nameEn,
+                isHidden: isHidden,
+                slot: slot,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PokemonAbilityTableTable, PokemonAbilityRow>(
+                    table,
+                  ),
+                  $$PokemonAbilityTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({pokemonId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (pokemonId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pokemonId,
+                        referencedTable: $$PokemonAbilityTableTableReferences
+                            ._pokemonIdTable(db),
+                        referencedColumn: $$PokemonAbilityTableTableReferences
+                            ._pokemonIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PokemonAbilityTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PokemonAbilityTableTable,
+      PokemonAbilityRow,
+      $$PokemonAbilityTableTableFilterComposer,
+      $$PokemonAbilityTableTableOrderingComposer,
+      $$PokemonAbilityTableTableAnnotationComposer,
+      $$PokemonAbilityTableTableCreateCompanionBuilder,
+      $$PokemonAbilityTableTableUpdateCompanionBuilder,
+      (PokemonAbilityRow, $$PokemonAbilityTableTableReferences),
+      PokemonAbilityRow,
+      PrefetchHooks Function({bool pokemonId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7775,4 +8653,6 @@ class $AppDatabaseManager {
       $$TriviaAnswerTableTableManager(_db, _db.triviaAnswer);
   $$AchievementTableTableManager get achievement =>
       $$AchievementTableTableManager(_db, _db.achievement);
+  $$PokemonAbilityTableTableTableManager get pokemonAbilityTable =>
+      $$PokemonAbilityTableTableTableManager(_db, _db.pokemonAbilityTable);
 }

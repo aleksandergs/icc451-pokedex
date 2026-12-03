@@ -35,6 +35,22 @@ class _PokemonArtworkState extends State<PokemonArtwork> {
   void initState() {
     super.initState();
     _future = _resolve();
+
+    /// Si se vacía la caché de imágenes, las tarjetas ya construidas se quedaron
+    /// con el recurso de respaldo: se vuelve a resolver para que la imagen
+    /// aparezca sin tener que reiniciar la app
+    ImageStore.instance.addListener(_onStoreChanged);
+  }
+
+  @override
+  void dispose() {
+    ImageStore.instance.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    setState(() => _future = _resolve());
   }
 
   @override

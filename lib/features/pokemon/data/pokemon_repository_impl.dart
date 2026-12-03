@@ -60,7 +60,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
   /// Sincronización del índice en curso. Pulsar "sincronizar" varias veces (o el sondeo mientras
   ///  la descarga completa corre) devuelve la misma operación en lugar de lanzar descargas solapadas
-  Future<int>? _runningIndexSync;
+  Future<({int rows, AppFailure? failure})>? _runningIndexSync;
 
   @override
   Stream<PokemonSummary?> watchSummary(int pokemonId) async* {
@@ -98,6 +98,9 @@ class PokemonRepositoryImpl implements PokemonRepository {
         ),
     ];
   }
+
+  @override
+  Future<List<AbilityOption>> availableAbilities() => local.abilityCounts();
 
   /// Descarga la tabla de eficacia de tipos la primera vez (necesaria para
   /// calcular los *matchups* del detalle sin red).
@@ -254,7 +257,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
     /// el orden que se aplique. Antes se pedían hasta cinco páginas de 25 para
     /// "buscar candidatos" con filtros restrictivos
     final AppFailure? failure = allowRemote
-        ? (await _syncIndexBatch()).failure
+        ? (await _indexSync(batches: 1)).failure
         : null;
 
     return _localPage(
@@ -268,39 +271,97 @@ class PokemonRepositoryImpl implements PokemonRepository {
   }
 
   @override
-  Future<int> syncCatalogIndex({int batches = 1}) {
-    final Future<int>? running = _runningIndexSync;
+  Future<int> syncCatalogIndex({int batches = 1, bool repair = false}) async {
+    final ({int rows, AppFailure? failure}) result = await _indexSync(
+      batches: batches,
+      repair: repair,
+
+      /// Un pedido explícito vuelve a intentar el total remoto aunque haya fallado antes en esta sesión
+      refreshTotal: true,
+    );
+
+    /// El fallo se propaga. Antes se devolvía 0 filas y quien llamaba
+    /// interpretaba "ya está todo descargado": una descarga rota era
+    /// indistinguible de una descarga terminada y el usuario no veía nada
+    final AppFailure? failure = result.failure;
+    if (failure != null) throw failure;
+    return result.rows;
+  }
+
+  /// Punto único de entrada a la ingesta del índice: si ya hay una en curso se
+  /// devuelve esa misma, para que la lectura de una página y la descarga
+  /// completa no compitan por el cursor
+  Future<({int rows, AppFailure? failure})> _indexSync({
+    required int batches,
+    bool repair = false,
+    bool refreshTotal = false,
+  }) {
+    final Future<({int rows, AppFailure? failure})>? running = _runningIndexSync;
     if (running != null) return running;
 
-    final Future<int> task = _runIndexSync(batches);
+    final Future<({int rows, AppFailure? failure})> task = _runIndexSync(
+      batches,
+      repair: repair,
+      refreshTotal: refreshTotal,
+    );
     _runningIndexSync = task.whenComplete(() => _runningIndexSync = null);
     return _runningIndexSync!;
   }
 
-  Future<int> _runIndexSync(int batches) async {
+  Future<({int rows, AppFailure? failure})> _runIndexSync(
+    int batches, {
+    bool repair = false,
+    bool refreshTotal = false,
+  }) async {
     await _ensureSession();
 
-    /// Un pedido explícito de sincronización vuelve a intentar el total remoto aunque haya fallado antes
-    _remoteTotalFailed = false;
+    if (refreshTotal) _remoteTotalFailed = false;
 
     /// Se pide explícitamente porque con el índice ya completo no se descarga
     /// ningún lote y el indicador necesita el total para decir "x de n"
-    await _remoteTotal();
+    final int? total = await _remoteTotal();
 
     int rows = 0;
+    AppFailure? failure;
     for (int i = 0; i < batches; i++) {
       final ({int rows, AppFailure? failure}) batch = await _syncIndexBatch();
       rows += batch.rows;
-      if (batch.failure != null) {
-        _log('Fallo en la sincronización del índice: ${batch.failure}');
+      failure = batch.failure;
+      if (failure != null) {
+        _log('Fallo en la sincronización del índice: $failure');
         break;
+      }
+    }
+
+    /// Reparación a petición del usuario: si el cursor está agotado pero el
+    /// catálogo local no llega al total remoto, se vuelve a empezar. Sin esto
+    /// "descargar todo" no hacía nada en una base con un hueco
+    if (repair && failure == null && rows == 0 && _remoteExhausted) {
+      if (await _repairIndex(total)) {
+        final ({int rows, AppFailure? failure}) batch =
+            await _syncIndexBatch();
+        rows += batch.rows;
+        failure = batch.failure;
       }
     }
 
     if (rows > 0) {
       _log('Índice sincronizado: $rows filas nuevas o actualizadas');
     }
-    return rows;
+    return (rows: rows, failure: failure);
+  }
+
+  /// Devuelve el cursor al principio y lo persiste. `true` si había algo que
+  /// reparar; `false` si el catálogo local ya está completo
+  Future<bool> _repairIndex(int? total) async {
+    final int cached = await local.countLocal();
+    if (total == null || cached >= total) return false;
+
+    _log('Hueco en el índice: $cached de $total. Se reindexa desde el principio');
+    _remoteCursor = 0;
+    _remoteExhausted = false;
+    await _saveCacheState();
+    return true;
   }
 
   /// Restaura el estado de ingesta guardado en `sync_state`: tras reiniciar la

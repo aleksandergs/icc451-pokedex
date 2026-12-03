@@ -9,8 +9,7 @@ query CatalogCount {
 }
 ''';
 
-/// Indice del catalogo: lo mínimo para listar, filtrar y ordenar en la base
-/// local
+/// Indice del catalogo: lo mínimo para listar, filtrar y ordenar en la base local
 const String kCatalogIndexQuery = r'''
 query CatalogIndex($limit: Int!, $offset: Int!) {
   pokemon(
@@ -27,6 +26,17 @@ query CatalogIndex($limit: Int!, $offset: Int!) {
     pokemontypes(order_by: {slot: asc}) {
       slot
       type { id name }
+    }
+    pokemonabilities(order_by: {slot: asc}) {
+      is_hidden
+      slot
+      ability {
+        name
+        abilitynames(where: {language_id: {_in: [7, 9]}}) {
+          name
+          language_id
+        }
+      }
     }
     pokemonstats {
       base_stat
@@ -223,6 +233,17 @@ query PokemonByIds($ids: [Int!]!) {
     pokemontypes(order_by: {slot: asc}) {
       slot
       type { id name }
+    }
+    pokemonabilities(order_by: {slot: asc}) {
+      is_hidden
+      slot
+      ability {
+        name
+        abilitynames(where: {language_id: {_in: [7, 9]}}) {
+          name
+          language_id
+        }
+      }
     }
     pokemonstats {
       base_stat

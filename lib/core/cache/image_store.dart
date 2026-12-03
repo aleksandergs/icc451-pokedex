@@ -11,7 +11,13 @@ import 'package:path_provider/path_provider.dart';
 /// vive en memoria y se vacía al cerrar la app. Para que la caché no crezca sin
 /// límite se lleva un presupuesto de bytes y, al superarlo, se eliminan los
 /// archivos menos usados recientemente (mtime más antiguo).
-class ImageStore {
+///
+/// Notifica a sus oyentes cuando se vacía: las pantallas que ya intentaron
+/// cargar una imagen y se quedaron con el respaldo tienen que volver a probar.
+/// Para el tamaño en disco hay [revision], que cambia con las descargas: leer el
+/// directorio en cada escritura sería caro y no se puede hacer una sola vez,
+/// porque la caché crece mientras la app está en uso.
+class ImageStore extends ChangeNotifier {
   ImageStore._();
 
   static final ImageStore instance = ImageStore._();
@@ -21,15 +27,46 @@ class ImageStore {
   /// No se purga en cada descarga; se hace por lotes para no listar el directorio constantemente
   static const int _pruneEveryWrites = 25;
 
+  /// Tampoco se recuenta el tamaño en cada descarga, por el mismo motivo
+  static const int _statsEveryWrites = 10;
+
   Directory? _directory;
 
   final Map<String, String> _memory = <String, String>{};
 
   int _writesSincePrune = 0;
 
+  int _writesSinceStats = 0;
+
+  /// Cambia cuando el contenido del directorio ya no es el que se contó la
+  /// última vez. La pantalla de Ajustes lo observa para mostrar el tamaño real
+  final ValueNotifier<int> revision = ValueNotifier<int>(0);
+
+  /// Solo para pruebas: apunta la caché a un directorio temporal
+  @visibleForTesting
+  void debugUseDirectory(Directory? directory) {
+    _directory = directory;
+    _memory.clear();
+  }
+
+  void _bumpRevision({bool force = false}) {
+    _writesSinceStats++;
+    if (!force && _writesSinceStats < _statsEveryWrites) return;
+    _writesSinceStats = 0;
+    revision.value++;
+  }
+
   Future<Directory> _dir() async {
     final Directory? cached = _directory;
-    if (cached != null) return cached;
+
+    /// Se comprueba que siga existiendo y se recrea si hizo falta: si la carpeta
+    /// desaparece, escribir en la ruta antigua falla y la imagen quedaría sin
+    /// guardar para siempre
+    if (cached != null) {
+      if (!await cached.exists()) await cached.create(recursive: true);
+      return cached;
+    }
+
     final Directory support = await getApplicationSupportDirectory();
     final Directory dir = Directory(p.join(support.path, 'sprites'));
     if (!await dir.exists()) await dir.create(recursive: true);
@@ -61,14 +98,15 @@ class ImageStore {
         await file.writeAsBytes(response.bodyBytes, flush: true);
         _memory[url] = file.path;
         _writesSincePrune++;
+        _bumpRevision();
         if (_writesSincePrune >= _pruneEveryWrites) {
           _writesSincePrune = 0;
           await prune();
         }
         return file.path;
       }
-    } on Object {
-      /// Sin red o fallo del servidor de imágenes: se usa el respaldo.
+    } on Object catch (error) {
+      debugPrint('[Pokedex][imagenes] no se pudo guardar $url: $error');
     }
     return null;
   }
@@ -104,7 +142,11 @@ class ImageStore {
       }
     }
     _memory.clear();
+    _writesSincePrune = 0;
     debugPrint('[Pokedex][imagenes] purgados ${freed ~/ 1024} KB de caché');
+
+    /// El tamaño en disco acaba de bajar: Ajustes tiene que volver a leerlo
+    if (freed > 0) _bumpRevision(force: true);
   }
 
   /// Elimina todas las imágenes guardadas (acción explícita del usuario)
@@ -112,11 +154,27 @@ class ImageStore {
     final Directory dir = await _dir();
     _memory.clear();
     _writesSincePrune = 0;
+
     try {
-      if (await dir.exists()) await dir.delete(recursive: true);
+      if (await dir.exists()) {
+        await for (final FileSystemEntity entity in dir.list()) {
+          try {
+            await entity.delete(recursive: true);
+          } on Object catch (error) {
+            debugPrint('[Pokedex][imagenes] no se pudo borrar ${entity.path}: $error');
+          }
+        }
+      } else {
+        await dir.create(recursive: true);
+      }
     } on Object catch (error) {
       debugPrint('[Pokedex][imagenes] no se pudo borrar la caché: $error');
     }
+
+    _bumpRevision(force: true);
+
+    /// Las tarjetas que ya resolvieron a `null` no lo vuelven a intentar solas
+    notifyListeners();
   }
 
   /// Tamaño y número de archivos en disco, para mostrarlo en Ajustes
@@ -124,10 +182,17 @@ class ImageStore {
     final Directory dir = await _dir();
     int files = 0;
     int bytes = 0;
-    await for (final FileSystemEntity entity in dir.list()) {
-      if (entity is! File) continue;
-      files++;
-      bytes += await entity.length();
+
+    /// `list()` lanza si el directorio desaparece entre la comprobación de
+    /// `_dir()` y la lectura: la caché se puede vaciar desde Ajustes a la vez
+    try {
+      await for (final FileSystemEntity entity in dir.list()) {
+        if (entity is! File) continue;
+        files++;
+        bytes += await entity.length();
+      }
+    } on Object catch (error) {
+      debugPrint('[Pokedex][imagenes] no se pudo medir la caché: $error');
     }
     return (files: files, bytes: bytes);
   }

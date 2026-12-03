@@ -33,6 +33,8 @@ class FiltersSheet extends ConsumerWidget {
     final List<GenerationOption> generations =
         ref.watch(availableGenerationsProvider).value ??
         const <GenerationOption>[];
+    final List<AbilityOption> abilities =
+        ref.watch(availableAbilitiesProvider).value ?? const <AbilityOption>[];
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -42,7 +44,12 @@ class FiltersSheet extends ConsumerWidget {
       builder: (BuildContext context, ScrollController controller) {
         return ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            0,
+            20,
+            24 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
           children: <Widget>[
             Row(
               children: <Widget>[
@@ -138,6 +145,20 @@ class FiltersSheet extends ConsumerWidget {
                   })
                   .toList(growable: false),
             ),
+
+            /// filtro por habilidad. La lista sale del catálogo local,
+            /// así funciona sin conexión y solo ofrece opciones con resultados
+            const SizedBox(height: 20),
+            Text(
+              AppStrings.abilities,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 8),
+            _AbilityPicker(
+              options: abilities,
+              canReach: canReach,
+              language: language,
+            ),
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -162,5 +183,111 @@ class FiltersSheet extends ConsumerWidget {
       case PokemonSort.totalStatsDesc:
         return AppStrings.sortTotalStats;
     }
+  }
+}
+
+/// Selector de habilidades.
+class _AbilityPicker extends ConsumerStatefulWidget {
+  const _AbilityPicker({
+    required this.options,
+    required this.canReach,
+    required this.language,
+  });
+
+  final List<AbilityOption> options;
+  final bool canReach;
+  final String language;
+
+  @override
+  ConsumerState<_AbilityPicker> createState() => _AbilityPickerState();
+}
+
+class _AbilityPickerState extends ConsumerState<_AbilityPicker> {
+  static const int _maxChips = 24;
+
+  final TextEditingController _controller = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final CatalogFilter filter = ref.watch(catalogFilterProvider);
+
+    if (widget.options.isEmpty) {
+      return Text(
+        AppStrings.abilitiesUnavailable,
+        style: Theme.of(context).textTheme.bodySmall,
+      );
+    }
+
+    final List<AbilityOption> matches = widget.options
+        .where((AbilityOption option) => option.matches(_query))
+        .toList(growable: false);
+
+    final List<AbilityOption> visible = <AbilityOption>[];
+    final Set<String> shown = <String>{};
+
+    for (final String name in filter.abilities) {
+      final AbilityOption option = widget.options.firstWhere(
+        (AbilityOption candidate) => candidate.name == name,
+        orElse: () => AbilityOption(name: name),
+      );
+      visible.add(option);
+      shown.add(name);
+    }
+    for (final AbilityOption option in matches) {
+      if (visible.length >= _maxChips) break;
+      if (shown.add(option.name)) visible.add(option);
+    }
+
+    final int remaining = matches.length - shown.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        TextField(
+          controller: _controller,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: AppStrings.abilitySearchHint,
+            prefixIcon: const Icon(Icons.search, size: 20),
+            border: const OutlineInputBorder(),
+          ),
+          onChanged: (String value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: visible
+              .map((AbilityOption option) {
+                final bool enabled = widget.canReach || option.hasLocalMatches;
+                return FilterChip(
+                  label: Text(option.label(widget.language)),
+                  selected: filter.abilities.contains(option.name),
+                  onSelected: enabled
+                      ? (bool _) => ref
+                            .read(catalogFilterProvider.notifier)
+                            .toggleAbility(option.name)
+                      : null,
+                );
+              })
+              .toList(growable: false),
+        ),
+        if (remaining > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              AppStrings.abilitiesShowing(shown.length, matches.length),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+      ],
+    );
   }
 }

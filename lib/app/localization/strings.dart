@@ -80,6 +80,15 @@ final class AppStrings {
   static String get generations => _t('generations');
   static String get generation => _t('generation');
 
+  static String get abilities => _t('abilities');
+  static String get abilitySearchHint => _t('abilitySearchHint');
+  static String get abilitiesUnavailable => _t('abilitiesUnavailable');
+
+  /// `Mostrando 18 de 240` para no dar la impresión de que la lista es corta
+  static String abilitiesShowing(int shown, int total) => isEnglish
+      ? 'Showing $shown of $total'
+      : 'Mostrando $shown de $total';
+
   static String get endOfCatalog => _t('endOfCatalog');
   static String get loadMore => _t('loadMore');
   static String get downloadAll => _t('downloadAll');
@@ -423,6 +432,10 @@ final class AppStrings {
         'types': ('Tipos', 'Types'),
         'generations': ('Generaciones', 'Generations'),
         'generation': ('Generación', 'Generation'),
+
+        'abilities': ('Habilidades', 'Abilities'),
+        'abilitySearchHint': ('Buscar habilidad', 'Search ability'),
+        'abilitiesUnavailable': ('Habilidades no disponibles', 'Abilities unavailable'),
 
         'endOfCatalog': ('No hay más Pokémon', 'No more Pokémon'),
         'loadMore': ('Cargar más', 'Load more'),

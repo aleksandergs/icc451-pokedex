@@ -9,26 +9,35 @@ class CatalogFilter {
     this.search = '',
     this.types = const <String>{},
     this.generations = const <int>{},
+    this.abilities = const <String>{},
     this.sort = PokemonSort.dexAsc,
   });
 
   final String search;
   final Set<String> types;
   final Set<int> generations;
+
+  /// Habilidades seleccionadas
+  final Set<String> abilities;
   final PokemonSort sort;
 
   bool get hasActiveFilters =>
-      search.trim().isNotEmpty || types.isNotEmpty || generations.isNotEmpty;
+      search.trim().isNotEmpty ||
+      types.isNotEmpty ||
+      generations.isNotEmpty ||
+      abilities.isNotEmpty;
 
   CatalogFilter copyWith({
     String? search,
     Set<String>? types,
     Set<int>? generations,
+    Set<String>? abilities,
     PokemonSort? sort,
   }) => CatalogFilter(
     search: search ?? this.search,
     types: types ?? this.types,
     generations: generations ?? this.generations,
+    abilities: abilities ?? this.abilities,
     sort: sort ?? this.sort,
   );
 
@@ -44,12 +53,19 @@ class CatalogFilter {
     return copyWith(generations: next);
   }
 
+  CatalogFilter toggleAbility(String ability) {
+    final Set<String> next = Set<String>.of(abilities);
+    if (!next.remove(ability)) next.add(ability);
+    return copyWith(abilities: next);
+  }
+
   CatalogFilter clearSelection() => CatalogFilter(sort: sort);
 
   String encode() => jsonEncode(<String, dynamic>{
     'search': search,
     'types': types.toList(),
     'generations': generations.toList(),
+    'abilities': abilities.toList(),
     'sort': sort.name,
   });
 
@@ -59,13 +75,13 @@ class CatalogFilter {
       final Map<String, dynamic> json = jsonDecode(raw) as Map<String, dynamic>;
       return CatalogFilter(
         search: json['search'] as String? ?? '',
-        types: (json['types'] as List<dynamic>? ?? const <dynamic>[])
-            .map((dynamic e) => '$e')
+        types: _stringSet(json['types']),
+        generations: (json['generations'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => (e as num).toInt())
             .toSet(),
-        generations:
-            (json['generations'] as List<dynamic>? ?? const <dynamic>[])
-                .map((dynamic e) => (e as num).toInt())
-                .toSet(),
+
+        /// Los filtros guardados por versiones anteriores no tienen habilidades
+        abilities: _stringSet(json['abilities']),
         sort: PokemonSort.values.firstWhere(
           (PokemonSort value) => value.name == json['sort'],
           orElse: () => PokemonSort.dexAsc,
@@ -75,4 +91,9 @@ class CatalogFilter {
       return null;
     }
   }
+
+  static Set<String> _stringSet(Object? raw) =>
+      (raw as List<dynamic>? ?? const <dynamic>[])
+          .map((dynamic e) => '$e')
+          .toSet();
 }

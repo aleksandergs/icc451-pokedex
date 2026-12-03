@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -26,6 +27,7 @@ part 'database.g.dart';
     TriviaResult,
     TriviaAnswer,
     Achievement,
+    PokemonAbilityTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -61,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   /// Sin el pragma sqlite no borra en cascada
   @override
@@ -71,6 +73,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) await _upgradeToV2(m);
       if (from < 3) await _upgradeToV3(m);
       if (from < 4) await _upgradeToV4(m);
+      if (from < 5) await _upgradeToV5(m);
     },
     beforeOpen: (OpeningDetails details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -104,6 +107,89 @@ class AppDatabase extends _$AppDatabase {
     await _createTableIfMissing(m, triviaResult);
     await _createTableIfMissing(m, triviaAnswer);
     await _createTableIfMissing(m, achievement);
+  }
+
+  /// v4 -> v5: tabla normalizada de habilidades (filtro por habilidad)
+  Future<void> _upgradeToV5(Migrator m) async {
+    await _createTableIfMissing(m, pokemonAbilityTable);
+
+    await _backfillAbilities();
+
+    await _resetCatalogCursor();
+  }
+
+  /// Pone el cursor de indexación a cero para que la próxima sincronización
+  /// vuelva a leer el catálogo con la consulta actual
+  Future<void> _resetCatalogCursor() async {
+    final List<QueryRow> rows = await customSelect(
+      "SELECT resource FROM sync_state WHERE resource = 'pokedex'",
+    ).get();
+    if (rows.isEmpty) return;
+
+    /// El estado también vuelve a `cached`: con `exhausted`, `_ensureSession`
+    /// marca el remoto como agotado y la ingesta no pide ni un lote, así que el
+    /// cursor en cero no serviría de nada.
+    await customUpdate(
+      "UPDATE sync_state SET next_page = '0', status = 'cached' "
+      "WHERE resource = 'pokedex'",
+      updates: <ResultSetImplementation<dynamic, dynamic>>{syncState},
+    );
+    debugPrint('[Pokedex][migración] cursor del catálogo reiniciado');
+  }
+
+  /// Copia `abilities_json` a `pokemon_ability` para las filas que aún no
+  /// tengan habilidades normalizadas. Es idempotente: si ya hay filas, no
+  /// duplica nada (la clave primaria es `(pokemon_id, ability_name)`).
+  Future<void> _backfillAbilities() async {
+    final List<QueryRow> rows = await customSelect(
+      'SELECT id, abilities_json FROM pokemon '
+      "WHERE abilities_json IS NOT NULL AND abilities_json != '' "
+      'AND NOT EXISTS (SELECT 1 FROM pokemon_ability pa '
+      'WHERE pa.pokemon_id = pokemon.id)',
+    ).get();
+
+    int restored = 0;
+    for (final QueryRow row in rows) {
+      final Object? raw = row.data['abilities_json'];
+      final List<dynamic> abilities = _decodeAbilities(raw);
+      if (abilities.isEmpty) continue;
+
+      final int pokemonId = row.read<int>('id');
+      for (int i = 0; i < abilities.length; i++) {
+        final dynamic entry = abilities[i];
+        if (entry is! Map) continue;
+        final String name = '${entry['name'] ?? ''}';
+        if (name.isEmpty) continue;
+        await customInsert(
+          'INSERT OR IGNORE INTO pokemon_ability '
+          '(pokemon_id, ability_name, name_es, name_en, is_hidden, slot) '
+          'VALUES (?, ?, ?, ?, ?, ?)',
+          variables: <Variable<Object>>[
+            Variable<int>(pokemonId),
+            Variable<String>(name),
+            Variable<String>('${entry['nameEs'] ?? ''}'),
+            Variable<String>('${entry['nameEn'] ?? ''}'),
+            Variable<int>(entry['isHidden'] == true ? 1 : 0),
+            Variable<int>(i + 1),
+          ],
+        );
+        restored++;
+      }
+    }
+
+    if (restored > 0) {
+      debugPrint('[Pokedex][migración] habilidades normalizadas: $restored');
+    }
+  }
+
+  static List<dynamic> _decodeAbilities(Object? raw) {
+    if (raw is! String || raw.isEmpty) return const <dynamic>[];
+    try {
+      final dynamic decoded = jsonDecode(raw);
+      return decoded is List ? decoded : const <dynamic>[];
+    } on FormatException {
+      return const <dynamic>[];
+    }
   }
 
   /// Añade a `pokemon` las columnas declaradas en el código que aún no existan

@@ -11,9 +11,7 @@ void main() async {
 
   final AppDependencies dependencies = await AppDependencies.create();
 
-  /// Se resuelve la conectividad antes del primer frame: si no, el indicador
-  /// arranca como "sin conexión" (estado por defecto) y cambia de formato al
-  /// responder el monitor, lo que se ve como un parpadeo
+  /// Se resuelve la conectividad antes del primer frame
   await dependencies.syncService.start();
 
   runApp(
@@ -45,7 +43,7 @@ class _BootstrapState extends ConsumerState<_Bootstrap>
     super.dispose();
   }
 
-  /// Al volver del segundo plano se recomprueba el servicio, porque la red pudo cambiar mientras la app estaba suspendida
+  /// Al volver del segundo plano se recomprueba el servicio
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {

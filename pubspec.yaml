@@ -33,5 +33,9 @@ dev_dependencies:
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
 
+  # Abre la base directamente para las pruebas de migración: hay que poder
+  # escribir el esquema viejo antes de que drift lo abra.
+  sqlite3: ^3.5.2
+
 flutter:
   uses-material-design: true

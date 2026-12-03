@@ -334,18 +334,27 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
       current.copyWith(downloading: true, loadingMore: false, clearError: true),
     );
 
+    /// El primer lote admite reparación: si una descarga anterior dejó el cursor
+    /// agotado con huecos, se reindexa y se sigue bajando sin que el usuario
+    /// tenga que vaciar la caché
+    bool repair = true;
+
     try {
       await _sync.track(() async {
         while (true) {
-          final int rows = await _repository.syncCatalogIndex(batches: 1);
-          if (generation != _generation) return;
+          final int rows = await _repository.syncCatalogIndex(
+            batches: 1,
+            repair: repair,
+          );
+          repair = false;
+          if (!ref.mounted || generation != _generation) return;
 
           final CatalogPageResult page = await _loadPage(
             offset: 0,
             limit: window,
             allowRemote: false,
           );
-          if (generation != _generation) return;
+          if (!ref.mounted || generation != _generation) return;
 
           state = AsyncData<CatalogState>(
             _stateFromPage(page, consumed: window, downloading: rows > 0),
@@ -367,6 +376,13 @@ class CatalogNotifier extends AsyncNotifier<CatalogState> {
           error: _asFailure(error),
         ),
       );
+    } finally {
+      if (ref.mounted) {
+        final CatalogState last = state.value ?? current;
+        if (last.downloading) {
+          state = AsyncData<CatalogState>(last.copyWith(downloading: false));
+        }
+      }
     }
   }
 
